@@ -1,1 +1,491 @@
+<div id="c0001-app" class="c0001-wrap" dir="rtl">
+  <style>
+    #c0001-app {
+      --bg-card: #181c24;
+      --bg-row: #222834;
+      --bg-pill: #0f1115;
+      --txt: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #e11d48;
+      --accent-glow: rgba(225, 29, 72, 0.25);
+      --ok: #10b981;
+      --line: rgba(255, 255, 255, 0.1);
+      color: var(--txt);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    #c0001-app * {
+      box-sizing: border-box;
+    }
+
+    .c0001-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .c0001-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .c0001-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* صفوف السرعات الثلاث */
+    .c0001-modes {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .c0001-row {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-row);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .c0001-row.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .c0001-speed-btn {
+      background: var(--bg-pill);
+      color: var(--txt);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s;
+      text-align: center;
+    }
+
+    .c0001-row.selected .c0001-speed-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* شريط السحب الرقمي في الوسط (يمين = أقل، يسار = أكبر حتى 100) */
+    .c0001-dial-box {
+      position: relative;
+      height: 50px;
+      background: var(--bg-pill);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      touch-action: pan-y;
+      user-select: none;
+      cursor: ew-resize;
+    }
+
+    .c0001-center-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 54px;
+      transform: translateX(-50%);
+      border-left: 2px solid var(--accent);
+      border-right: 2px solid var(--accent);
+      background: rgba(225, 29, 72, 0.12);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .c0001-dial-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .c0001-num-item {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .c0001-num-item.is-center {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .c0001-edge-hint {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 4px;
+      padding: 0 2px;
+    }
+
+    /* أزرار التحكم والعد التصاعدي */
+    .c0001-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .c0001-btn-done {
+      flex: 1;
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 11px;
+      padding: 12px 16px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .c0001-btn-done:hover {
+      filter: brightness(1.08);
+    }
+
+    .c0001-btn-stop {
+      background: var(--bg-row);
+      color: var(--txt);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .c0001-stage {
+      background: var(--bg-row);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .c0001-live-num {
+      font-size: 3.2rem;
+      font-weight: 900;
+      line-height: 1.1;
+      color: #fda4af;
+      transition: transform 0.14s ease, color 0.14s ease;
+    }
+
+    .c0001-live-num.pulse {
+      transform: scale(1.16);
+      color: #fff;
+    }
+
+    .c0001-live-num.finished {
+      color: var(--ok);
+    }
+
+    .c0001-progress-meta {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 520px) {
+      .c0001-row {
+        grid-template-columns: 94px 1fr;
+        gap: 8px;
+        padding: 8px;
+      }
+      .c0001-speed-btn {
+        font-size: 0.84rem;
+        padding: 8px 6px;
+      }
+    }
+  </style>
+
+  <div class="c0001-header">
+    <h3 class="c0001-title">عداد التمرين</h3>
+    <span class="c0001-sub">يمين: أقل • يسار: أكبر (حتى 100)</span>
+  </div>
+
+  <div class="c0001-modes" id="c0001-modes"></div>
+
+  <div class="c0001-actions">
+    <button type="button" id="c0001-done-btn" class="c0001-btn-done">تم</button>
+    <button type="button" id="c0001-stop-btn" class="c0001-btn-stop">إيقاف</button>
+  </div>
+
+  <div class="c0001-stage">
+    <div id="c0001-live-num" class="c0001-live-num">0</div>
+    <div id="c0001-live-meta" class="c0001-progress-meta">اختر السرعة والعدد ثم اضغط "تم"</div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    // مسار التسجيل الصوتي الخاص بكل عدّة (يمكن تغييره إلى ملفك الصوتي مثلاً "assets/audio/beat.mp3")
+    const AUDIO_FILE_SRC = "";
+    const MIN_COUNT = 1;
+    const MAX_COUNT = 100;
+
+    // فترات الزمن بالمللي ثانية بين كل عدّة وأخرى لكل حركة
+    const SPEEDS = [
+      { id: "slow", label: "حركة بطيئة", intervalMs: 1400, defaultTarget: 15 },
+      { id: "medium", label: "حركة متوسطة", intervalMs: 900, defaultTarget: 20 },
+      { id: "fast", label: "حركة سريعة", intervalMs: 550, defaultTarget: 30 }
+    ];
+
+    const state = {
+      selectedSpeedIndex: 1, // افتراضياً حركة متوسطة
+      values: SPEEDS.map((s) => s.defaultTarget),
+      currentCount: 0,
+      isRunning: false,
+      timerId: null
+    };
+
+    const modesContainer = document.getElementById("c0001-modes");
+    const doneBtn = document.getElementById("c0001-done-btn");
+    const stopBtn = document.getElementById("c0001-stop-btn");
+    const liveNumEl = document.getElementById("c0001-live-num");
+    const liveMetaEl = document.getElementById("c0001-live-meta");
+
+    let customAudio = null;
+    if (AUDIO_FILE_SRC) {
+      customAudio = new Audio(AUDIO_FILE_SRC);
+      customAudio.preload = "auto";
+    }
+
+    let audioCtx = null;
+    function playBeatSound() {
+      if (customAudio) {
+        try {
+          customAudio.currentTime = 0;
+          customAudio.play().catch(() => {});
+          return;
+        } catch (_) {}
+      }
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.14, audioCtx.currentTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.11);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.12);
+      } catch (_) {}
+    }
+
+    const dialRenderers = [];
+
+    function clampCount(val) {
+      return Math.max(MIN_COUNT, Math.min(MAX_COUNT, Math.round(val)));
+    }
+
+    function renderDialNumbers(idx) {
+      const info = dialRenderers[idx];
+      if (!info) return;
+      const centerVal = state.values[idx];
+      const { trackEl } = info;
+      trackEl.innerHTML = "";
+
+      // عرض أرقام محيطة بالرقم المختار في الوسط
+      const stepPx = 38;
+      for (let offset = -3; offset <= 3; offset++) {
+        const val = centerVal + offset;
+        if (val < MIN_COUNT || val > MAX_COUNT) continue;
+        const item = document.createElement("span");
+        item.className = "c0001-num-item" + (offset === 0 ? " is-center" : "");
+        item.textContent = String(val);
+        // في RTL: سالب للأمام (يسار) وموجب للخلف (يمين)
+        const xPos = -offset * stepPx;
+        item.style.transform = `translate(calc(-50% + ${xPos}px), -50%)`;
+        item.style.opacity = String(Math.max(0.25, 1 - Math.abs(offset) * 0.22));
+        trackEl.appendChild(item);
+      }
+    }
+
+    function selectSpeed(idx) {
+      state.selectedSpeedIndex = idx;
+      const rows = modesContainer.querySelectorAll(".c0001-row");
+      rows.forEach((row, i) => {
+        row.classList.toggle("selected", i === idx);
+      });
+      if (!state.isRunning) {
+        liveMetaEl.textContent = `${SPEEDS[idx].label} • العدد المختار: ${state.values[idx]}`;
+      }
+    }
+
+    function buildRows() {
+      modesContainer.innerHTML = "";
+      SPEEDS.forEach((speed, idx) => {
+        const row = document.createElement("div");
+        row.className = "c0001-row" + (idx === state.selectedSpeedIndex ? " selected" : "");
+
+        const speedBtn = document.createElement("button");
+        speedBtn.type = "button";
+        speedBtn.className = "c0001-speed-btn";
+        speedBtn.textContent = speed.label;
+        speedBtn.addEventListener("click", () => selectSpeed(idx));
+
+        const rightCol = document.createElement("div");
+
+        const dialBox = document.createElement("div");
+        dialBox.className = "c0001-dial-box";
+        dialBox.setAttribute("aria-label", `اختيار العدد لحركة ${speed.label}`);
+
+        const marker = document.createElement("div");
+        marker.className = "c0001-center-marker";
+
+        const trackEl = document.createElement("div");
+        trackEl.className = "c0001-dial-track";
+
+        dialBox.appendChild(marker);
+        dialBox.appendChild(trackEl);
+
+        const hint = document.createElement("div");
+        hint.className = "c0001-edge-hint";
+        hint.innerHTML = `<span>← يسار: أكبر (أقصى ${MAX_COUNT})</span><span>يمين: أقل →</span>`;
+
+        rightCol.appendChild(dialBox);
+        rightCol.appendChild(hint);
+
+        row.appendChild(speedBtn);
+        row.appendChild(rightCol);
+        modesContainer.appendChild(row);
+
+        dialRenderers[idx] = { dialBox, trackEl };
+        renderDialNumbers(idx);
+
+        // السحب باللمس أو الماوس:
+        // تحريك المؤشر يميناً (deltaX > 0) => يقل العدد
+        // تحريك المؤشر يساراً (deltaX < 0) => يزيد العدد حتى 100
+        let dragging = false;
+        let lastX = 0;
+        let accumPx = 0;
+        const pxPerStep = 18;
+
+        const onPointerDown = (e) => {
+          selectSpeed(idx);
+          dragging = true;
+          lastX = e.clientX ?? (e.touches && e.touches[0].clientX) ?? 0;
+          accumPx = 0;
+        };
+
+        const onPointerMove = (e) => {
+          if (!dragging) return;
+          const clientX = e.clientX ?? (e.touches && e.touches[0].clientX);
+          if (typeof clientX !== "number") return;
+          const dx = clientX - lastX;
+          lastX = clientX;
+          accumPx += dx;
+
+          while (Math.abs(accumPx) >= pxPerStep) {
+            if (accumPx > 0) {
+              // نحو اليمين => عدد أقل
+              state.values[idx] = clampCount(state.values[idx] - 1);
+              accumPx -= pxPerStep;
+            } else {
+              // نحو اليسار => عدد أكبر (يتوقف عند 100)
+              state.values[idx] = clampCount(state.values[idx] + 1);
+              accumPx += pxPerStep;
+            }
+            renderDialNumbers(idx);
+            liveMetaEl.textContent = `${SPEEDS[idx].label} • العدد المختار: ${state.values[idx]}`;
+          }
+        };
+
+        const onPointerUp = () => {
+          dragging = false;
+          accumPx = 0;
+        };
+
+        dialBox.addEventListener("pointerdown", onPointerDown);
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+        window.addEventListener("pointercancel", onPointerUp);
+      });
+    }
+
+    function stopCounter() {
+      state.isRunning = false;
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      liveNumEl.classList.remove("pulse");
+    }
+
+    function startCounter() {
+      stopCounter();
+      const idx = state.selectedSpeedIndex;
+      const target = clampCount(state.values[idx]);
+      const intervalMs = SPEEDS[idx].intervalMs;
+
+      state.currentCount = 0;
+      state.isRunning = true;
+      liveNumEl.classList.remove("finished");
+      liveNumEl.textContent = "0";
+      liveMetaEl.textContent = `جاري العد (${SPEEDS[idx].label}) حتى ${target}...`;
+
+      state.timerId = setInterval(() => {
+        if (!state.isRunning) return;
+        state.currentCount += 1;
+
+        liveNumEl.textContent = String(state.currentCount);
+        liveNumEl.classList.remove("pulse");
+        void liveNumEl.offsetWidth;
+        liveNumEl.classList.add("pulse");
+
+        playBeatSound();
+
+        liveMetaEl.textContent = `${SPEEDS[idx].label} • ${state.currentCount} من ${target}`;
+
+        if (state.currentCount >= target) {
+          stopCounter();
+          liveNumEl.classList.add("finished");
+          liveMetaEl.textContent = `اكتمل التمرين (${target} عدّات) — ${SPEEDS[idx].label}`;
+        }
+      }, intervalMs);
+    }
+
+    doneBtn.addEventListener("click", startCounter);
+    stopBtn.addEventListener("click", () => {
+      stopCounter();
+      liveMetaEl.textContent = `تم الإيقاف عند ${state.currentCount} • العدد المختار: ${state.values[state.selectedSpeedIndex]}`;
+    });
+
+    buildRows();
+    liveMetaEl.textContent = `${SPEEDS[state.selectedSpeedIndex].label} • العدد المختار: ${state.values[state.selectedSpeedIndex]}`;
+  })();
+  </script>
 
