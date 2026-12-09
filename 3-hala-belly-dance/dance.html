@@ -1,1 +1,559 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تعلم الرقص الشرقي - المستوى الأول</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181c24;
+      --surface-2: #222834;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #e11d48;
+      --accent-soft: rgba(225, 29, 72, 0.16);
+      --border: rgba(255, 255, 255, 0.09);
+      --radius: 14px;
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .page-header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .page-header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* قائمة الدروس */
+    .sections-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fda4af;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lessons-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .lesson-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 1rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      text-align: right;
+    }
+
+    .lesson-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .lesson-btn .arrow {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* عرض الدرس */
+    .lesson-view {
+      display: none;
+    }
+
+    .lesson-view.active {
+      display: block;
+    }
+
+    .lessons-index.hidden {
+      display: none;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .back-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .back-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .current-lesson-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    /* مشغل الفيديو */
+    .player-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .video-wrapper #yt-player,
+    .video-wrapper iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .loop-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-2);
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    .loop-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .loop-times {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .loop-times label {
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .loop-times input {
+      width: 72px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      text-align: center;
+    }
+
+    /* حاوية العداد */
+    .counter-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      min-height: 120px;
+    }
+
+    .status-note {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .error-note {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <h1>المستوى الأول: تعلم الرقص الشرقي من الصفر</h1>
+      <p>اختر الدرس لفتح الفيديو والعداد الخاص به</p>
+    </header>
+
+    <!-- الصفحة الرئيسية: العناوين والدروس 1 إلى 6 -->
+    <main id="lessons-index" class="lessons-index">
+      <div class="sections-grid">
+        <section class="section-card">
+          <h2 class="section-title">الحركات البسيطة</h2>
+          <div class="lessons-list">
+            <button type="button" class="lesson-btn" data-lesson-id="lesson-0001">
+              <span>الدرس 1: رفع الورك</span>
+              <span class="arrow">←</span>
+            </button>
+            <button type="button" class="lesson-btn" data-lesson-id="lesson-0002">
+              <span>الدرس 2: إزاحة الورك</span>
+              <span class="arrow">←</span>
+            </button>
+            <button type="button" class="lesson-btn" data-lesson-id="lesson-0003">
+              <span>الدرس 3: الورك للداخل</span>
+              <span class="arrow">←</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="section-card">
+          <h2 class="section-title">الحركات المركبة</h2>
+          <div class="lessons-list">
+            <button type="button" class="lesson-btn" data-lesson-id="lesson-0004">
+              <span>الدرس 4: الدائرة الداخلية</span>
+              <span class="arrow">←</span>
+            </button>
+            <button type="button" class="lesson-btn" data-lesson-id="lesson-0005">
+              <span>الدرس 5: الدائرة الخارجية</span>
+              <span class="arrow">←</span>
+            </button>
+            <button type="button" class="lesson-btn" data-lesson-id="lesson-0006">
+              <span>الدرس 6: الإنفينتي للأعلى والأسفل</span>
+              <span class="arrow">←</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- عرض الدرس المختار: الفيديو + العداد -->
+    <section id="lesson-view" class="lesson-view" aria-live="polite">
+      <div class="top-bar">
+        <button type="button" id="back-to-index" class="back-btn">→ العودة للدروس</button>
+        <h2 id="active-lesson-title" class="current-lesson-title"></h2>
+      </div>
+
+      <div class="player-box">
+        <div class="video-wrapper">
+          <div id="yt-player"></div>
+        </div>
+
+        <div class="loop-controls">
+          <label class="loop-toggle">
+            <input type="checkbox" id="loop-enabled" checked />
+            <span>تكرار مستمر</span>
+          </label>
+
+          <div class="loop-times">
+            <label>
+              من (ث):
+              <input type="number" id="loop-start" min="0" step="0.5" value="0" />
+            </label>
+            <label>
+              إلى (ث):
+              <input type="number" id="loop-end" min="0" step="0.5" value="0" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div id="counter-container" class="counter-box">
+        <p class="status-note">جاري تحميل العداد...</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // سجل بيانات الدروس التي تُعرّف في ملفات 1-lessons/lesson-XXXX.js
+    window.DANCE_LESSONS = window.DANCE_LESSONS || {};
+    window.registerDanceLesson = function (lessonData) {
+      if (lessonData && lessonData.id) {
+        window.DANCE_LESSONS[lessonData.id] = lessonData;
+      }
+    };
+
+    const lessonsIndexEl = document.getElementById("lessons-index");
+    const lessonViewEl = document.getElementById("lesson-view");
+    const activeLessonTitleEl = document.getElementById("active-lesson-title");
+    const counterContainerEl = document.getElementById("counter-container");
+    const backBtnEl = document.getElementById("back-to-index");
+    const loopEnabledEl = document.getElementById("loop-enabled");
+    const loopStartEl = document.getElementById("loop-start");
+    const loopEndEl = document.getElementById("loop-end");
+
+    let ytPlayer = null;
+    let ytApiReady = false;
+    let pendingVideoId = null;
+    let loopWatcherId = null;
+    let currentLessonConfig = null;
+
+    // استخراج معرّف فيديو يوتيوب من رابط كامل أو معرّف مباشر
+    function extractYouTubeId(input) {
+      if (!input) return "";
+      const trimmed = input.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+      try {
+        const url = new URL(trimmed);
+        if (url.hostname.includes("youtu.be")) {
+          return url.pathname.replace("/", "").slice(0, 11);
+        }
+        if (url.searchParams.get("v")) {
+          return url.searchParams.get("v").slice(0, 11);
+        }
+        const parts = url.pathname.split("/");
+        const embedIdx = parts.findIndex((p) => p === "embed" || p === "shorts");
+        if (embedIdx !== -1 && parts[embedIdx + 1]) {
+          return parts[embedIdx + 1].slice(0, 11);
+        }
+      } catch (_) {}
+      return trimmed;
+    }
+
+    // تحميل ملف بيانات الدرس 1-lessons/lesson-XXXX.js ديناميكياً مرة واحدة
+    function loadLessonScript(lessonId) {
+      return new Promise((resolve) => {
+        if (window.DANCE_LESSONS[lessonId]) {
+          resolve(window.DANCE_LESSONS[lessonId]);
+          return;
+        }
+        const scriptId = `script-${lessonId}`;
+        if (document.getElementById(scriptId)) {
+          resolve(window.DANCE_LESSONS[lessonId] || null);
+          return;
+        }
+        const script = document.createElement("script");
+        script.id = scriptId;
+        script.src = `1-lessons/${lessonId}.js`;
+        script.onload = () => resolve(window.DANCE_LESSONS[lessonId] || null);
+        script.onerror = () => resolve(null);
+        document.body.appendChild(script);
+      });
+    }
+
+    // تحميل ملف العداد 2-counter/counter-XXXX.html وتشغيل سكربتاته
+    async function loadCounterHtml(counterFile) {
+      counterContainerEl.innerHTML = `<p class="status-note">جاري تحميل العداد...</p>`;
+      if (!counterFile) {
+        counterContainerEl.innerHTML = `<p class="status-note">لم يتم تحديد ملف عداد لهذا الدرس بعد.</p>`;
+        return;
+      }
+
+      try {
+        const res = await fetch(`2-counter/${counterFile}`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const htmlText = await res.text();
+
+        const temp = document.createElement("div");
+        temp.innerHTML = htmlText;
+
+        const scripts = Array.from(temp.querySelectorAll("script"));
+        scripts.forEach((s) => s.remove());
+
+        counterContainerEl.innerHTML = "";
+        counterContainerEl.appendChild(temp);
+
+        for (const oldScript of scripts) {
+          const newScript = document.createElement("script");
+          if (oldScript.src) {
+            newScript.src = oldScript.src;
+          } else {
+            newScript.textContent = oldScript.textContent;
+          }
+          counterContainerEl.appendChild(newScript);
+        }
+      } catch (err) {
+        counterContainerEl.innerHTML = `
+          <div class="error-note">
+            تعذر تحميل <strong>2-counter/${counterFile}</strong>. إذا كنت تفتح الملف مباشرة من الجهاز (file://)، شغّله عبر Live Server أو سيرفر محلي.
+          </div>
+        `;
+      }
+    }
+
+    // مراقبة نقطة النهاية للتكرار المستمر السلس
+    function startLoopWatcher() {
+      stopLoopWatcher();
+      loopWatcherId = setInterval(() => {
+        if (!loopEnabledEl.checked || !ytPlayer || typeof ytPlayer.getCurrentTime !== "function") {
+          return;
+        }
+        const startSec = parseFloat(loopStartEl.value) || 0;
+        const endSec = parseFloat(loopEndEl.value) || 0;
+        const currentTime = ytPlayer.getCurrentTime();
+
+        if (endSec > startSec && currentTime >= endSec - 0.08) {
+          ytPlayer.seekTo(startSec, true);
+        }
+      }, 120);
+    }
+
+    function stopLoopWatcher() {
+      if (loopWatcherId) {
+        clearInterval(loopWatcherId);
+        loopWatcherId = null;
+      }
+    }
+
+    function loadYouTubeVideo(videoId, startSec = 0) {
+      const cleanId = extractYouTubeId(videoId);
+      if (!cleanId) {
+        pendingVideoId = null;
+        return;
+      }
+      if (!ytApiReady) {
+        pendingVideoId = { cleanId, startSec };
+        return;
+      }
+      if (!ytPlayer) {
+        ytPlayer = new YT.Player("yt-player", {
+          videoId: cleanId,
+          playerVars: {
+            start: Math.floor(startSec),
+            rel: 0,
+            modestbranding: 1
+          },
+          events: {
+            onReady: () => {
+              startLoopWatcher();
+            },
+            onStateChange: (event) => {
+              const endSec = parseFloat(loopEndEl.value) || 0;
+              if (event.data === YT.PlayerState.ENDED && loopEnabledEl.checked && endSec <= 0) {
+                ytPlayer.seekTo(parseFloat(loopStartEl.value) || 0, true);
+                ytPlayer.playVideo();
+              }
+            }
+          }
+        });
+      } else {
+        ytPlayer.loadVideoById({
+          videoId: cleanId,
+          startSeconds: startSec
+        });
+        startLoopWatcher();
+      }
+    }
+
+    // استدعاء تلقائي من YouTube IFrame API
+    window.onYouTubeIframeAPIReady = function () {
+      ytApiReady = true;
+      if (pendingVideoId) {
+        loadYouTubeVideo(pendingVideoId.cleanId, pendingVideoId.startSec);
+        pendingVideoId = null;
+      }
+    };
+
+    (function injectYouTubeAPI() {
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    })();
+
+    // فتح درس معين
+    async function openLesson(lessonId, fallbackTitle) {
+      lessonsIndexEl.classList.add("hidden");
+      lessonViewEl.classList.add("active");
+
+      const data = await loadLessonScript(lessonId);
+      currentLessonConfig = data || { id: lessonId, title: fallbackTitle || lessonId };
+
+      activeLessonTitleEl.textContent = currentLessonConfig.title || fallbackTitle || lessonId;
+
+      const loopCfg = currentLessonConfig.loop || {};
+      loopEnabledEl.checked = loopCfg.enabled !== false;
+      loopStartEl.value = loopCfg.start ?? 0;
+      loopEndEl.value = loopCfg.end ?? 0;
+
+      loadYouTubeVideo(currentLessonConfig.videoUrl || currentLessonConfig.videoId || "", Number(loopStartEl.value) || 0);
+      await loadCounterHtml(currentLessonConfig.counterFile || "");
+    }
+
+    // العودة إلى قائمة الدروس
+    backBtnEl.addEventListener("click", () => {
+      stopLoopWatcher();
+      if (ytPlayer && typeof ytPlayer.pauseVideo === "function") {
+        ytPlayer.pauseVideo();
+      }
+      lessonViewEl.classList.remove("active");
+      lessonsIndexEl.classList.remove("hidden");
+    });
+
+    // ربط أزرار الدروس
+    document.querySelectorAll(".lesson-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lessonId = btn.getAttribute("data-lesson-id");
+        const titleText = btn.querySelector("span")?.textContent?.trim() || lessonId;
+        openLesson(lessonId, titleText);
+      });
+    });
+  </script>
+</body>
+  </html>
+  
