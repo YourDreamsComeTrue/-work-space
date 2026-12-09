@@ -141,48 +141,42 @@
       padding: 0 2px;
     }
 
-    .c0001-audio-panel {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .c0001-audio-card {
+    /* اختيار الأصوات (موسيقى + يمين/يسار + فوق/تحت) */
+    .c0001-audio-box {
       background: var(--bg-row);
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 12px;
+      margin-bottom: 14px;
     }
 
-    .c0001-audio-label {
-      display: block;
-      font-size: 0.84rem;
+    .c0001-audio-title {
+      font-size: 0.86rem;
       font-weight: 700;
       color: #fda4af;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
 
-    .c0001-chips {
+    .c0001-audio-grid {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
 
-    .c0001-chip {
+    .c0001-sound-btn {
       background: var(--bg-pill);
       color: var(--txt);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 6px 10px;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 13px;
       font-family: inherit;
-      font-size: 0.82rem;
-      font-weight: 600;
+      font-size: 0.86rem;
+      font-weight: 700;
       cursor: pointer;
-      transition: background 0.16s, border-color 0.16s;
+      transition: background 0.16s, border-color 0.16s, color 0.16s;
     }
 
-    .c0001-chip.active {
+    .c0001-sound-btn.active {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
@@ -286,22 +280,13 @@
 
   <div class="c0001-modes" id="c0001-modes"></div>
 
-  <div class="c0001-audio-panel">
-    <div class="c0001-audio-card">
-      <span class="c0001-audio-label">1. موسيقى ثابتة طوال التكرار</span>
-      <div class="c0001-chips" id="c0001-music-chips">
-        <button type="button" class="c0001-chip active" data-music="steady">موسيقى ثابتة</button>
-        <button type="button" class="c0001-chip" data-music="none">بدون موسيقى</button>
-      </div>
-    </div>
-
-    <div class="c0001-audio-card">
-      <span class="c0001-audio-label">2. صوت توجيه الحركة</span>
-      <div class="c0001-chips" id="c0001-cue-chips">
-        <button type="button" class="c0001-chip active" data-cue="lr">يمين / يسار</button>
-        <button type="button" class="c0001-chip" data-cue="ud">أعلى / أسفل</button>
-        <button type="button" class="c0001-chip" data-cue="none">بدون صوت حركة</button>
-      </div>
+  <!-- اختيار الأصوات قبل الضغط على تم -->
+  <div class="c0001-audio-box">
+    <div class="c0001-audio-title">اختيار الأصوات (يمكن دمج الموسيقى مع صوت حركة واحد)</div>
+    <div class="c0001-audio-grid" id="c0001-sound-controls">
+      <button type="button" class="c0001-sound-btn active" id="c0001-music-btn">صوت موسيقى</button>
+      <button type="button" class="c0001-sound-btn active" data-cue="lr">صوت يمين / يسار</button>
+      <button type="button" class="c0001-sound-btn" data-cue="ud">صوت فوق / تحت</button>
     </div>
   </div>
 
@@ -319,13 +304,10 @@
 
 <script>
   (function () {
-    // المسارات النسبية من 3-hala-belly-dance/2-counter/ إلى 3-hala-belly-dance/3-assets/sounds/
-    const AUDIO_PATHS = {
-      music: "", // ضعي هنا مسار ملف الموسيقى الثابتة إن وُجد، مثال: "../3-assets/sounds/music.mp3"
-      cues: {
-        lr: "../3-assets/sounds/right _ left .mp3",
-        ud: "../3-assets/sounds/up _ down .mp3"
-      }
+    const SOUND_FILES = {
+      music: "../3-assets/sounds/music-1.mp3",
+      lr: "../3-assets/sounds/right _ left .mp3",
+      ud: "../3-assets/sounds/up _ down .mp3"
     };
 
     const MIN_COUNT = 1;
@@ -333,22 +315,21 @@
 
     // سرعات الحركة: بطيئة، متوسطة، سريعة
     const SPEEDS = [
-      { id: "slow", label: "حركة بطيئة", intervalMs: 1500, rate: 0.85, defaultTarget: 15 },
-      { id: "medium", label: "حركة متوسطة", intervalMs: 950, rate: 1.0, defaultTarget: 20 },
-      { id: "fast", label: "حركة سريعة", intervalMs: 580, rate: 1.25, defaultTarget: 30 }
+      { id: "slow", label: "حركة بطيئة", intervalMs: 1600, rate: 0.85, defaultTarget: 15 },
+      { id: "medium", label: "حركة متوسطة", intervalMs: 1000, rate: 1.0, defaultTarget: 20 },
+      { id: "fast", label: "حركة سريعة", intervalMs: 620, rate: 1.25, defaultTarget: 30 }
     ];
 
     const CUE_LABELS = {
       lr: ["يمين", "يسار"],
-      ud: ["أعلى", "أسفل"],
-      none: []
+      ud: ["فوق", "تحت"]
     };
 
     const state = {
       selectedSpeedIndex: 1,
       values: SPEEDS.map((s) => s.defaultTarget),
-      musicMode: "steady",
-      cueMode: "lr",
+      musicEnabled: true,
+      activeCue: "lr", // "lr" | "ud" | null
       currentCount: 0,
       cueStepIndex: 0,
       isRunning: false,
@@ -356,98 +337,80 @@
     };
 
     const modesContainer = document.getElementById("c0001-modes");
-    const musicChipsEl = document.getElementById("c0001-music-chips");
-    const cueChipsEl = document.getElementById("c0001-cue-chips");
+    const musicBtn = document.getElementById("c0001-music-btn");
+    const cueBtns = Array.from(document.querySelectorAll("#c0001-sound-controls .c0001-sound-btn[data-cue]"));
     const doneBtn = document.getElementById("c0001-done-btn");
     const stopBtn = document.getElementById("c0001-stop-btn");
     const cueBadgeEl = document.getElementById("c0001-cue-badge");
     const liveNumEl = document.getElementById("c0001-live-num");
     const liveMetaEl = document.getElementById("c0001-live-meta");
 
-    let musicAudioEl = null;
-    if (AUDIO_PATHS.music) {
-      musicAudioEl = new Audio(encodeURI(AUDIO_PATHS.music));
-      musicAudioEl.loop = true;
-      musicAudioEl.volume = 0.35;
-    }
+    // كائن الموسيقى الثابتة المستمرة دون انقطاع
+    const musicAudio = new Audio(encodeURI(SOUND_FILES.music));
+    musicAudio.loop = true;
+    musicAudio.preload = "auto";
+    musicAudio.volume = 0.4;
 
-    const cueAudioEls = {};
-    Object.entries(AUDIO_PATHS.cues).forEach(([modeKey, src]) => {
-      if (src) {
-        const audio = new Audio(encodeURI(src));
-        audio.preload = "auto";
-        cueAudioEls[modeKey] = audio;
-      }
+    // كائنات أصوات الحركة (يمين/يسار و فوق/تحت)
+    const cueAudios = {
+      lr: new Audio(encodeURI(SOUND_FILES.lr)),
+      ud: new Audio(encodeURI(SOUND_FILES.ud))
+    };
+    Object.values(cueAudios).forEach((aud) => {
+      aud.preload = "auto";
     });
 
-    let audioCtx = null;
-    let padOsc1 = null;
-    let padOsc2 = null;
-    let padGain = null;
-
-    function ensureAudioContext() {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
-      }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
-      return audioCtx;
+    function syncSoundButtonsUI() {
+      musicBtn.classList.toggle("active", state.musicEnabled);
+      cueBtns.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.cue === state.activeCue);
+      });
     }
 
-    function startSteadyMusic() {
-      if (state.musicMode !== "steady") return;
-      if (musicAudioEl) {
-        try {
-          musicAudioEl.currentTime = 0;
-          musicAudioEl.play().catch(() => {});
-          return;
-        } catch (_) {}
-      }
-      const ctx = ensureAudioContext();
-      if (!ctx || padOsc1) return;
+    musicBtn.addEventListener("click", () => {
+      state.musicEnabled = !state.musicEnabled;
+      syncSoundButtonsUI();
+    });
+
+    // اختيار صوت حركة واحد فقط (أو إلغاؤه بالضغط عليه مرة أخرى) مع إبقاء الموسيقى مستقلة
+    cueBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const clickedCue = btn.dataset.cue;
+        state.activeCue = state.activeCue === clickedCue ? null : clickedCue;
+        syncSoundButtonsUI();
+      });
+    });
+
+    function startMusicLoop() {
+      if (!state.musicEnabled) return;
       try {
-        padGain = ctx.createGain();
-        padGain.gain.setValueAtTime(0.035, ctx.currentTime);
-        padGain.connect(ctx.destination);
-
-        padOsc1 = ctx.createOscillator();
-        padOsc1.type = "sine";
-        padOsc1.frequency.setValueAtTime(220, ctx.currentTime);
-        padOsc1.connect(padGain);
-        padOsc1.start();
-
-        padOsc2 = ctx.createOscillator();
-        padOsc2.type = "triangle";
-        padOsc2.frequency.setValueAtTime(330, ctx.currentTime);
-        padOsc2.connect(padGain);
-        padOsc2.start();
+        musicAudio.currentTime = 0;
+        musicAudio.play().catch(() => {});
       } catch (_) {}
     }
 
-    function stopSteadyMusic() {
-      if (musicAudioEl) {
-        try {
-          musicAudioEl.pause();
-          musicAudioEl.currentTime = 0;
-        } catch (_) {}
-      }
+    function stopAllAudio() {
       try {
-        if (padOsc1) { padOsc1.stop(); padOsc1.disconnect(); padOsc1 = null; }
-        if (padOsc2) { padOsc2.stop(); padOsc2.disconnect(); padOsc2 = null; }
-        if (padGain) { padGain.disconnect(); padGain = null; }
+        musicAudio.pause();
+        musicAudio.currentTime = 0;
       } catch (_) {}
+
+      Object.values(cueAudios).forEach((aud) => {
+        try {
+          aud.pause();
+          aud.currentTime = 0;
+        } catch (_) {}
+      });
     }
 
-    function playCueAudioFile(modeKey, speedRate) {
-      const audio = cueAudioEls[modeKey];
-      if (!audio) return;
+    function triggerCueClip(cueKey, speedRate) {
+      const aud = cueAudios[cueKey];
+      if (!aud) return;
       try {
-        audio.pause();
-        audio.currentTime = 0;
-        audio.playbackRate = speedRate || 1.0;
-        audio.play().catch(() => {});
+        aud.pause();
+        aud.currentTime = 0;
+        aud.playbackRate = speedRate || 1.0;
+        aud.play().catch(() => {});
       } catch (_) {}
     }
 
@@ -575,24 +538,6 @@
       });
     }
 
-    musicChipsEl.querySelectorAll(".c0001-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        state.musicMode = chip.dataset.music;
-        musicChipsEl.querySelectorAll(".c0001-chip").forEach((c) => {
-          c.classList.toggle("active", c === chip);
-        });
-      });
-    });
-
-    cueChipsEl.querySelectorAll(".c0001-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        state.cueMode = chip.dataset.cue;
-        cueChipsEl.querySelectorAll(".c0001-chip").forEach((c) => {
-          c.classList.toggle("active", c === chip);
-        });
-      });
-    });
-
     function stopCounter() {
       state.isRunning = false;
       if (state.timerId) {
@@ -600,10 +545,7 @@
         state.timerId = null;
       }
       liveNumEl.classList.remove("pulse");
-      stopSteadyMusic();
-      Object.values(cueAudioEls).forEach((a) => {
-        try { a.pause(); a.currentTime = 0; } catch (_) {}
-      });
+      stopAllAudio();
     }
 
     function startCounter() {
@@ -611,7 +553,8 @@
       const idx = state.selectedSpeedIndex;
       const target = clampCount(state.values[idx]);
       const speedCfg = SPEEDS[idx];
-      const labels = CUE_LABELS[state.cueMode] || [];
+      const cueKey = state.activeCue;
+      const labels = cueKey ? CUE_LABELS[cueKey] : [];
 
       state.currentCount = 0;
       state.cueStepIndex = 0;
@@ -621,25 +564,19 @@
       cueBadgeEl.textContent = "بدء...";
       liveMetaEl.textContent = `جاري العد (${speedCfg.label}) حتى ${target}...`;
 
-      startSteadyMusic();
-
-      if (state.cueMode !== "none") {
-        playCueAudioFile(state.cueMode, speedCfg.rate);
-      }
+      startMusicLoop();
 
       state.timerId = setInterval(() => {
         if (!state.isRunning) return;
         state.currentCount += 1;
 
-        if (labels.length > 0) {
+        if (cueKey && labels.length > 0) {
           const cueText = labels[state.cueStepIndex % labels.length];
           state.cueStepIndex += 1;
           cueBadgeEl.textContent = cueText;
-          if (state.cueMode !== "none" && state.currentCount % 2 === 1) {
-            playCueAudioFile(state.cueMode, speedCfg.rate);
-          }
+          triggerCueClip(cueKey, speedCfg.rate);
         } else {
-          cueBadgeEl.textContent = speedCfg.label;
+          cueBadgeEl.textContent = state.musicEnabled ? "موسيقى" : speedCfg.label;
         }
 
         liveNumEl.textContent = String(state.currentCount);
@@ -666,129 +603,8 @@
     });
 
     buildRows();
-    liveMetaEl.textContent = `${SPEEDS[state.selectedSpeedIndex].label} • العدد المختار: ${state.values[state.selectedSpeedIndex]}`;
-  })();
-      </script>
-  const trackEl = document.createElement("div");
-        trackEl.className = "c0001-dial-track";
-
-        dialBox.appendChild(marker);
-        dialBox.appendChild(trackEl);
-
-        const hint = document.createElement("div");
-        hint.className = "c0001-edge-hint";
-        hint.innerHTML = `<span>← يسار: أكبر (أقصى ${MAX_COUNT})</span><span>يمين: أقل →</span>`;
-
-        rightCol.appendChild(dialBox);
-        rightCol.appendChild(hint);
-
-        row.appendChild(speedBtn);
-        row.appendChild(rightCol);
-        modesContainer.appendChild(row);
-
-        dialRenderers[idx] = { dialBox, trackEl };
-        renderDialNumbers(idx);
-
-        // السحب باللمس أو الماوس:
-        // تحريك المؤشر يميناً (deltaX > 0) => يقل العدد
-        // تحريك المؤشر يساراً (deltaX < 0) => يزيد العدد حتى 100
-        let dragging = false;
-        let lastX = 0;
-        let accumPx = 0;
-        const pxPerStep = 18;
-
-        const onPointerDown = (e) => {
-          selectSpeed(idx);
-          dragging = true;
-          lastX = e.clientX ?? (e.touches && e.touches[0].clientX) ?? 0;
-          accumPx = 0;
-        };
-
-        const onPointerMove = (e) => {
-          if (!dragging) return;
-          const clientX = e.clientX ?? (e.touches && e.touches[0].clientX);
-          if (typeof clientX !== "number") return;
-          const dx = clientX - lastX;
-          lastX = clientX;
-          accumPx += dx;
-
-          while (Math.abs(accumPx) >= pxPerStep) {
-            if (accumPx > 0) {
-              // نحو اليمين => عدد أقل
-              state.values[idx] = clampCount(state.values[idx] - 1);
-              accumPx -= pxPerStep;
-            } else {
-              // نحو اليسار => عدد أكبر (يتوقف عند 100)
-              state.values[idx] = clampCount(state.values[idx] + 1);
-              accumPx += pxPerStep;
-            }
-            renderDialNumbers(idx);
-            liveMetaEl.textContent = `${SPEEDS[idx].label} • العدد المختار: ${state.values[idx]}`;
-          }
-        };
-
-        const onPointerUp = () => {
-          dragging = false;
-          accumPx = 0;
-        };
-
-        dialBox.addEventListener("pointerdown", onPointerDown);
-        window.addEventListener("pointermove", onPointerMove);
-        window.addEventListener("pointerup", onPointerUp);
-        window.addEventListener("pointercancel", onPointerUp);
-      });
-    }
-
-    function stopCounter() {
-      state.isRunning = false;
-      if (state.timerId) {
-        clearInterval(state.timerId);
-        state.timerId = null;
-      }
-      liveNumEl.classList.remove("pulse");
-    }
-
-    function startCounter() {
-      stopCounter();
-      const idx = state.selectedSpeedIndex;
-      const target = clampCount(state.values[idx]);
-      const intervalMs = SPEEDS[idx].intervalMs;
-
-      state.currentCount = 0;
-      state.isRunning = true;
-      liveNumEl.classList.remove("finished");
-      liveNumEl.textContent = "0";
-      liveMetaEl.textContent = `جاري العد (${SPEEDS[idx].label}) حتى ${target}...`;
-
-      state.timerId = setInterval(() => {
-        if (!state.isRunning) return;
-        state.currentCount += 1;
-
-        liveNumEl.textContent = String(state.currentCount);
-        liveNumEl.classList.remove("pulse");
-        void liveNumEl.offsetWidth;
-        liveNumEl.classList.add("pulse");
-
-        playBeatSound();
-
-        liveMetaEl.textContent = `${SPEEDS[idx].label} • ${state.currentCount} من ${target}`;
-
-        if (state.currentCount >= target) {
-          stopCounter();
-          liveNumEl.classList.add("finished");
-          liveMetaEl.textContent = `اكتمل التمرين (${target} عدّات) — ${SPEEDS[idx].label}`;
-        }
-      }, intervalMs);
-    }
-
-    doneBtn.addEventListener("click", startCounter);
-    stopBtn.addEventListener("click", () => {
-      stopCounter();
-      liveMetaEl.textContent = `تم الإيقاف عند ${state.currentCount} • العدد المختار: ${state.values[state.selectedSpeedIndex]}`;
-    });
-
-    buildRows();
+    syncSoundButtonsUI();
     liveMetaEl.textContent = `${SPEEDS[state.selectedSpeedIndex].label} • العدد المختار: ${state.values[state.selectedSpeedIndex]}`;
   })();
   </script>
-
+  
