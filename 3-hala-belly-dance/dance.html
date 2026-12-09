@@ -12,7 +12,7 @@
       --text: #f3f4f6;
       --muted: #9ca3af;
       --accent: #e11d48;
-      --accent-soft: rgba(225, 29, 72, 0.16);
+      --accent-soft: rgba(225, 29, 72, 0.18);
       --border: rgba(255, 255, 255, 0.09);
       --radius: 14px;
     }
@@ -53,7 +53,6 @@
       font-size: 0.95rem;
     }
 
-    /* قائمة الدروس */
     .sections-grid {
       display: grid;
       gap: 20px;
@@ -108,7 +107,6 @@
       font-size: 0.9rem;
     }
 
-    /* عرض الدرس */
     .lesson-view {
       display: none;
     }
@@ -149,7 +147,6 @@
       font-weight: 700;
     }
 
-    /* مشغل الفيديو */
     .player-box {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -177,51 +174,48 @@
       border: 0;
     }
 
-    .loop-controls {
+    /* دوائر التكرار في خط أفقي واحد (الأولى يميناً = تشغيل عادي) */
+    .segment-circles {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: row;
       align-items: center;
+      justify-content: flex-start;
       gap: 12px;
+      padding: 10px 12px;
       background: var(--surface-2);
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 0.9rem;
+      border-radius: 12px;
+      overflow-x: auto;
     }
 
-    .loop-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .loop-times {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .loop-times label {
-      color: var(--muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .loop-times input {
-      width: 72px;
-      padding: 5px 8px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
+    .circle-btn {
+      flex: 0 0 auto;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
       background: var(--bg);
       color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
       font-family: inherit;
-      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.15s;
     }
 
-    /* حاوية العداد */
+    .circle-btn:hover {
+      border-color: var(--accent);
+      transform: scale(1.05);
+    }
+
+    .circle-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
     .counter-box {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -252,7 +246,6 @@
       <p>اختر الدرس لفتح الفيديو والعداد الخاص به</p>
     </header>
 
-    <!-- الصفحة الرئيسية: العناوين والدروس 1 إلى 6 -->
     <main id="lessons-index" class="lessons-index">
       <div class="sections-grid">
         <section class="section-card">
@@ -293,7 +286,6 @@
       </div>
     </main>
 
-    <!-- عرض الدرس المختار: الفيديو + العداد -->
     <section id="lesson-view" class="lesson-view" aria-live="polite">
       <div class="top-bar">
         <button type="button" id="back-to-index" class="back-btn">→ العودة للدروس</button>
@@ -305,23 +297,8 @@
           <div id="yt-player"></div>
         </div>
 
-        <div class="loop-controls">
-          <label class="loop-toggle">
-            <input type="checkbox" id="loop-enabled" checked />
-            <span>تكرار مستمر</span>
-          </label>
-
-          <div class="loop-times">
-            <label>
-              من (ث):
-              <input type="number" id="loop-start" min="0" step="0.5" value="0" />
-            </label>
-            <label>
-              إلى (ث):
-              <input type="number" id="loop-end" min="0" step="0.5" value="0" />
-            </label>
-          </div>
-        </div>
+        <!-- دوائر الأرقام فقط في سطر أفقي: 0 = تشغيل عادي، 1، 2، 3... = تكرار مستمر للمقطع -->
+        <div id="segment-circles" class="segment-circles" aria-label="التحكم بتكرار المقاطع"></div>
       </div>
 
       <div id="counter-container" class="counter-box">
@@ -331,7 +308,6 @@
   </div>
 
   <script>
-    // سجل بيانات الدروس التي تُعرّف في ملفات 1-lessons/lesson-XXXX.js
     window.DANCE_LESSONS = window.DANCE_LESSONS || {};
     window.registerDanceLesson = function (lessonData) {
       if (lessonData && lessonData.id) {
@@ -344,17 +320,15 @@
     const activeLessonTitleEl = document.getElementById("active-lesson-title");
     const counterContainerEl = document.getElementById("counter-container");
     const backBtnEl = document.getElementById("back-to-index");
-    const loopEnabledEl = document.getElementById("loop-enabled");
-    const loopStartEl = document.getElementById("loop-start");
-    const loopEndEl = document.getElementById("loop-end");
+    const segmentCirclesEl = document.getElementById("segment-circles");
 
     let ytPlayer = null;
     let ytApiReady = false;
-    let pendingVideoId = null;
+    let pendingVideo = null;
     let loopWatcherId = null;
     let currentLessonConfig = null;
+    let activeSegment = null; // null = تشغيل عادي، أو كائن { start, end } للمقطع المتكرر
 
-    // استخراج معرّف فيديو يوتيوب من رابط كامل أو معرّف مباشر
     function extractYouTubeId(input) {
       if (!input) return "";
       const trimmed = input.trim();
@@ -376,7 +350,19 @@
       return trimmed;
     }
 
-    // تحميل ملف بيانات الدرس 1-lessons/lesson-XXXX.js ديناميكياً مرة واحدة
+    // تحويل نص مثل "0:46" أو "7:14" أو رقماً بالثواني إلى ثوانٍ
+    function parseTimeToSeconds(val) {
+      if (typeof val === "number" && !Number.isNaN(val)) return val;
+      if (typeof val !== "string") return 0;
+      const trimmed = val.trim();
+      if (/^\d+(\.\d+)?$/.test(trimmed)) return parseFloat(trimmed);
+      const parts = trimmed.split(":").map(Number);
+      if (parts.some(Number.isNaN)) return 0;
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      return 0;
+    }
+
     function loadLessonScript(lessonId) {
       return new Promise((resolve) => {
         if (window.DANCE_LESSONS[lessonId]) {
@@ -384,7 +370,8 @@
           return;
         }
         const scriptId = `script-${lessonId}`;
-        if (document.getElementById(scriptId)) {
+        const existing = document.getElementById(scriptId);
+        if (existing) {
           resolve(window.DANCE_LESSONS[lessonId] || null);
           return;
         }
@@ -397,7 +384,6 @@
       });
     }
 
-    // تحميل ملف العداد 2-counter/counter-XXXX.html وتشغيل سكربتاته
     async function loadCounterHtml(counterFile) {
       counterContainerEl.innerHTML = `<p class="status-note">جاري تحميل العداد...</p>`;
       if (!counterFile) {
@@ -431,27 +417,10 @@
       } catch (err) {
         counterContainerEl.innerHTML = `
           <div class="error-note">
-            تعذر تحميل <strong>2-counter/${counterFile}</strong>. إذا كنت تفتح الملف مباشرة من الجهاز (file://)، شغّله عبر Live Server أو سيرفر محلي.
+            تعذر تحميل <strong>2-counter/${counterFile}</strong>. شغّل المشروع عبر سيرفر محلي أو GitHub Pages.
           </div>
         `;
       }
-    }
-
-    // مراقبة نقطة النهاية للتكرار المستمر السلس
-    function startLoopWatcher() {
-      stopLoopWatcher();
-      loopWatcherId = setInterval(() => {
-        if (!loopEnabledEl.checked || !ytPlayer || typeof ytPlayer.getCurrentTime !== "function") {
-          return;
-        }
-        const startSec = parseFloat(loopStartEl.value) || 0;
-        const endSec = parseFloat(loopEndEl.value) || 0;
-        const currentTime = ytPlayer.getCurrentTime();
-
-        if (endSec > startSec && currentTime >= endSec - 0.08) {
-          ytPlayer.seekTo(startSec, true);
-        }
-      }, 120);
     }
 
     function stopLoopWatcher() {
@@ -461,14 +430,80 @@
       }
     }
 
-    function loadYouTubeVideo(videoId, startSec = 0) {
-      const cleanId = extractYouTubeId(videoId);
+    function startLoopWatcher() {
+      stopLoopWatcher();
+      loopWatcherId = setInterval(() => {
+        if (!activeSegment || !ytPlayer || typeof ytPlayer.getCurrentTime !== "function") {
+          return;
+        }
+        const currentTime = ytPlayer.getCurrentTime();
+        if (currentTime >= activeSegment.end - 0.08) {
+          ytPlayer.seekTo(activeSegment.start, true);
+        }
+      }, 100);
+    }
+
+    function selectSegmentMode(modeIndex, segments) {
+      const buttons = segmentCirclesEl.querySelectorAll(".circle-btn");
+      buttons.forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.mode) === modeIndex);
+      });
+
+      if (modeIndex === 0) {
+        activeSegment = null;
+        stopLoopWatcher();
+        return;
+      }
+
+      const seg = segments[modeIndex - 1];
+      if (!seg) return;
+
+      const startSec = parseTimeToSeconds(seg.start);
+      const endSec = parseTimeToSeconds(seg.end);
+      activeSegment = { start: startSec, end: endSec };
+
+      if (ytPlayer && typeof ytPlayer.seekTo === "function") {
+        ytPlayer.seekTo(startSec, true);
+        if (typeof ytPlayer.playVideo === "function") {
+          ytPlayer.playVideo();
+        }
+      }
+      startLoopWatcher();
+    }
+
+    function renderSegmentCircles(segments = []) {
+      segmentCirclesEl.innerHTML = "";
+
+      // الدائرة الأولى على اليمين (في RTL): 0 للتشغيل العادي
+      const normalBtn = document.createElement("button");
+      normalBtn.type = "button";
+      normalBtn.className = "circle-btn active";
+      normalBtn.dataset.mode = "0";
+      normalBtn.textContent = "0";
+      normalBtn.addEventListener("click", () => selectSegmentMode(0, segments));
+      segmentCirclesEl.appendChild(normalBtn);
+
+      // دوائر المقاطع 1، 2، 3...
+      segments.forEach((_, idx) => {
+        const num = idx + 1;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "circle-btn";
+        btn.dataset.mode = String(num);
+        btn.textContent = String(num);
+        btn.addEventListener("click", () => selectSegmentMode(num, segments));
+        segmentCirclesEl.appendChild(btn);
+      });
+    }
+
+    function loadYouTubeVideo(videoInput, startSec = 0) {
+      const cleanId = extractYouTubeId(videoInput);
       if (!cleanId) {
-        pendingVideoId = null;
+        pendingVideo = null;
         return;
       }
       if (!ytApiReady) {
-        pendingVideoId = { cleanId, startSec };
+        pendingVideo = { cleanId, startSec };
         return;
       }
       if (!ytPlayer) {
@@ -482,13 +517,6 @@
           events: {
             onReady: () => {
               startLoopWatcher();
-            },
-            onStateChange: (event) => {
-              const endSec = parseFloat(loopEndEl.value) || 0;
-              if (event.data === YT.PlayerState.ENDED && loopEnabledEl.checked && endSec <= 0) {
-                ytPlayer.seekTo(parseFloat(loopStartEl.value) || 0, true);
-                ytPlayer.playVideo();
-              }
             }
           }
         });
@@ -501,12 +529,11 @@
       }
     }
 
-    // استدعاء تلقائي من YouTube IFrame API
     window.onYouTubeIframeAPIReady = function () {
       ytApiReady = true;
-      if (pendingVideoId) {
-        loadYouTubeVideo(pendingVideoId.cleanId, pendingVideoId.startSec);
-        pendingVideoId = null;
+      if (pendingVideo) {
+        loadYouTubeVideo(pendingVideo.cleanId, pendingVideo.startSec);
+        pendingVideo = null;
       }
     };
 
@@ -516,8 +543,9 @@
       document.head.appendChild(tag);
     })();
 
-    // فتح درس معين
     async function openLesson(lessonId, fallbackTitle) {
+      activeSegment = null;
+      stopLoopWatcher();
       lessonsIndexEl.classList.add("hidden");
       lessonViewEl.classList.add("active");
 
@@ -525,18 +553,16 @@
       currentLessonConfig = data || { id: lessonId, title: fallbackTitle || lessonId };
 
       activeLessonTitleEl.textContent = currentLessonConfig.title || fallbackTitle || lessonId;
+      const segments = Array.isArray(currentLessonConfig.segments) ? currentLessonConfig.segments : [];
+      renderSegmentCircles(segments);
 
-      const loopCfg = currentLessonConfig.loop || {};
-      loopEnabledEl.checked = loopCfg.enabled !== false;
-      loopStartEl.value = loopCfg.start ?? 0;
-      loopEndEl.value = loopCfg.end ?? 0;
-
-      loadYouTubeVideo(currentLessonConfig.videoUrl || currentLessonConfig.videoId || "", Number(loopStartEl.value) || 0);
+      const startAt = Number(currentLessonConfig.startAt) || 0;
+      loadYouTubeVideo(currentLessonConfig.videoUrl || currentLessonConfig.videoId || "", startAt);
       await loadCounterHtml(currentLessonConfig.counterFile || "");
     }
 
-    // العودة إلى قائمة الدروس
     backBtnEl.addEventListener("click", () => {
+      activeSegment = null;
       stopLoopWatcher();
       if (ytPlayer && typeof ytPlayer.pauseVideo === "function") {
         ytPlayer.pauseVideo();
@@ -545,7 +571,6 @@
       lessonsIndexEl.classList.remove("hidden");
     });
 
-    // ربط أزرار الدروس
     document.querySelectorAll(".lesson-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const lessonId = btn.getAttribute("data-lesson-id");
@@ -555,5 +580,4 @@
     });
   </script>
 </body>
-  </html>
-  
+</html>
