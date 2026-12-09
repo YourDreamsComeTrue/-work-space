@@ -1,7 +1,6 @@
 <div id="c0001-app" class="c0001-wrap" dir="rtl">
   <style>
     #c0001-app {
-      --bg-card: #181c24;
       --bg-row: #222834;
       --bg-pill: #0f1115;
       --txt: #f3f4f6;
@@ -22,6 +21,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
       margin-bottom: 14px;
       padding-bottom: 8px;
       border-bottom: 1px solid var(--line);
@@ -38,11 +39,10 @@
       color: var(--muted);
     }
 
-    /* صفوف السرعات الثلاث */
     .c0001-modes {
       display: grid;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .c0001-row {
@@ -82,7 +82,6 @@
       color: #fff;
     }
 
-    /* شريط السحب الرقمي في الوسط (يمين = أقل، يسار = أكبر حتى 100) */
     .c0001-dial-box {
       position: relative;
       height: 50px;
@@ -142,11 +141,57 @@
       padding: 0 2px;
     }
 
-    /* أزرار التحكم والعد التصاعدي */
+    .c0001-audio-panel {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .c0001-audio-card {
+      background: var(--bg-row);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .c0001-audio-label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #fda4af;
+      margin-bottom: 8px;
+    }
+
+    .c0001-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .c0001-chip {
+      background: var(--bg-pill);
+      color: var(--txt);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s, border-color 0.16s;
+    }
+
+    .c0001-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
     .c0001-actions {
       display: flex;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .c0001-btn-done {
@@ -184,6 +229,18 @@
       border-radius: 14px;
       padding: 18px;
       text-align: center;
+    }
+
+    .c0001-cue-badge {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: rgba(225, 29, 72, 0.18);
+      color: #fda4af;
+      min-height: 24px;
     }
 
     .c0001-live-num {
@@ -229,79 +286,168 @@
 
   <div class="c0001-modes" id="c0001-modes"></div>
 
+  <div class="c0001-audio-panel">
+    <div class="c0001-audio-card">
+      <span class="c0001-audio-label">1. موسيقى ثابتة طوال التكرار</span>
+      <div class="c0001-chips" id="c0001-music-chips">
+        <button type="button" class="c0001-chip active" data-music="steady">موسيقى ثابتة</button>
+        <button type="button" class="c0001-chip" data-music="none">بدون موسيقى</button>
+      </div>
+    </div>
+
+    <div class="c0001-audio-card">
+      <span class="c0001-audio-label">2. صوت توجيه الحركة</span>
+      <div class="c0001-chips" id="c0001-cue-chips">
+        <button type="button" class="c0001-chip active" data-cue="lr">يمين / يسار</button>
+        <button type="button" class="c0001-chip" data-cue="ud">أعلى / أسفل</button>
+        <button type="button" class="c0001-chip" data-cue="none">بدون صوت حركة</button>
+      </div>
+    </div>
+  </div>
+
   <div class="c0001-actions">
     <button type="button" id="c0001-done-btn" class="c0001-btn-done">تم</button>
     <button type="button" id="c0001-stop-btn" class="c0001-btn-stop">إيقاف</button>
   </div>
 
   <div class="c0001-stage">
+    <div id="c0001-cue-badge" class="c0001-cue-badge">جاهز</div>
     <div id="c0001-live-num" class="c0001-live-num">0</div>
-    <div id="c0001-live-meta" class="c0001-progress-meta">اختر السرعة والعدد ثم اضغط "تم"</div>
+    <div id="c0001-live-meta" class="c0001-progress-meta">اختر السرعة والعدد والصوت ثم اضغط "تم"</div>
   </div>
 </div>
 
 <script>
   (function () {
-    // مسار التسجيل الصوتي الخاص بكل عدّة (يمكن تغييره إلى ملفك الصوتي مثلاً "assets/audio/beat.mp3")
-    const AUDIO_FILE_SRC = "";
+    // المسارات النسبية من 3-hala-belly-dance/2-counter/ إلى 3-hala-belly-dance/3-assets/sounds/
+    const AUDIO_PATHS = {
+      music: "", // ضعي هنا مسار ملف الموسيقى الثابتة إن وُجد، مثال: "../3-assets/sounds/music.mp3"
+      cues: {
+        lr: "../3-assets/sounds/right _ left .mp3",
+        ud: "../3-assets/sounds/up _ down .mp3"
+      }
+    };
+
     const MIN_COUNT = 1;
     const MAX_COUNT = 100;
 
-    // فترات الزمن بالمللي ثانية بين كل عدّة وأخرى لكل حركة
+    // سرعات الحركة: بطيئة، متوسطة، سريعة
     const SPEEDS = [
-      { id: "slow", label: "حركة بطيئة", intervalMs: 1400, defaultTarget: 15 },
-      { id: "medium", label: "حركة متوسطة", intervalMs: 900, defaultTarget: 20 },
-      { id: "fast", label: "حركة سريعة", intervalMs: 550, defaultTarget: 30 }
+      { id: "slow", label: "حركة بطيئة", intervalMs: 1500, rate: 0.85, defaultTarget: 15 },
+      { id: "medium", label: "حركة متوسطة", intervalMs: 950, rate: 1.0, defaultTarget: 20 },
+      { id: "fast", label: "حركة سريعة", intervalMs: 580, rate: 1.25, defaultTarget: 30 }
     ];
 
+    const CUE_LABELS = {
+      lr: ["يمين", "يسار"],
+      ud: ["أعلى", "أسفل"],
+      none: []
+    };
+
     const state = {
-      selectedSpeedIndex: 1, // افتراضياً حركة متوسطة
+      selectedSpeedIndex: 1,
       values: SPEEDS.map((s) => s.defaultTarget),
+      musicMode: "steady",
+      cueMode: "lr",
       currentCount: 0,
+      cueStepIndex: 0,
       isRunning: false,
       timerId: null
     };
 
     const modesContainer = document.getElementById("c0001-modes");
+    const musicChipsEl = document.getElementById("c0001-music-chips");
+    const cueChipsEl = document.getElementById("c0001-cue-chips");
     const doneBtn = document.getElementById("c0001-done-btn");
     const stopBtn = document.getElementById("c0001-stop-btn");
+    const cueBadgeEl = document.getElementById("c0001-cue-badge");
     const liveNumEl = document.getElementById("c0001-live-num");
     const liveMetaEl = document.getElementById("c0001-live-meta");
 
-    let customAudio = null;
-    if (AUDIO_FILE_SRC) {
-      customAudio = new Audio(AUDIO_FILE_SRC);
-      customAudio.preload = "auto";
+    let musicAudioEl = null;
+    if (AUDIO_PATHS.music) {
+      musicAudioEl = new Audio(encodeURI(AUDIO_PATHS.music));
+      musicAudioEl.loop = true;
+      musicAudioEl.volume = 0.35;
     }
 
+    const cueAudioEls = {};
+    Object.entries(AUDIO_PATHS.cues).forEach(([modeKey, src]) => {
+      if (src) {
+        const audio = new Audio(encodeURI(src));
+        audio.preload = "auto";
+        cueAudioEls[modeKey] = audio;
+      }
+    });
+
     let audioCtx = null;
-    function playBeatSound() {
-      if (customAudio) {
+    let padOsc1 = null;
+    let padOsc2 = null;
+    let padGain = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function startSteadyMusic() {
+      if (state.musicMode !== "steady") return;
+      if (musicAudioEl) {
         try {
-          customAudio.currentTime = 0;
-          customAudio.play().catch(() => {});
+          musicAudioEl.currentTime = 0;
+          musicAudioEl.play().catch(() => {});
           return;
         } catch (_) {}
       }
+      const ctx = ensureAudioContext();
+      if (!ctx || padOsc1) return;
       try {
-        if (!audioCtx) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          audioCtx = new Ctx();
-        }
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume();
-        }
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(520, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.14, audioCtx.currentTime + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.11);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.12);
+        padGain = ctx.createGain();
+        padGain.gain.setValueAtTime(0.035, ctx.currentTime);
+        padGain.connect(ctx.destination);
+
+        padOsc1 = ctx.createOscillator();
+        padOsc1.type = "sine";
+        padOsc1.frequency.setValueAtTime(220, ctx.currentTime);
+        padOsc1.connect(padGain);
+        padOsc1.start();
+
+        padOsc2 = ctx.createOscillator();
+        padOsc2.type = "triangle";
+        padOsc2.frequency.setValueAtTime(330, ctx.currentTime);
+        padOsc2.connect(padGain);
+        padOsc2.start();
+      } catch (_) {}
+    }
+
+    function stopSteadyMusic() {
+      if (musicAudioEl) {
+        try {
+          musicAudioEl.pause();
+          musicAudioEl.currentTime = 0;
+        } catch (_) {}
+      }
+      try {
+        if (padOsc1) { padOsc1.stop(); padOsc1.disconnect(); padOsc1 = null; }
+        if (padOsc2) { padOsc2.stop(); padOsc2.disconnect(); padOsc2 = null; }
+        if (padGain) { padGain.disconnect(); padGain = null; }
+      } catch (_) {}
+    }
+
+    function playCueAudioFile(modeKey, speedRate) {
+      const audio = cueAudioEls[modeKey];
+      if (!audio) return;
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.playbackRate = speedRate || 1.0;
+        audio.play().catch(() => {});
       } catch (_) {}
     }
 
@@ -318,7 +464,6 @@
       const { trackEl } = info;
       trackEl.innerHTML = "";
 
-      // عرض أرقام محيطة بالرقم المختار في الوسط
       const stepPx = 38;
       for (let offset = -3; offset <= 3; offset++) {
         const val = centerVal + offset;
@@ -326,7 +471,6 @@
         const item = document.createElement("span");
         item.className = "c0001-num-item" + (offset === 0 ? " is-center" : "");
         item.textContent = String(val);
-        // في RTL: سالب للأمام (يسار) وموجب للخلف (يمين)
         const xPos = -offset * stepPx;
         item.style.transform = `translate(calc(-50% + ${xPos}px), -50%)`;
         item.style.opacity = String(Math.max(0.25, 1 - Math.abs(offset) * 0.22));
@@ -367,6 +511,165 @@
         marker.className = "c0001-center-marker";
 
         const trackEl = document.createElement("div");
+        trackEl.className = "c0001-dial-track";
+
+        dialBox.appendChild(marker);
+        dialBox.appendChild(trackEl);
+
+        const hint = document.createElement("div");
+        hint.className = "c0001-edge-hint";
+        hint.innerHTML = `<span>← يسار: أكبر (أقصى ${MAX_COUNT})</span><span>يمين: أقل →</span>`;
+
+        rightCol.appendChild(dialBox);
+        rightCol.appendChild(hint);
+
+        row.appendChild(speedBtn);
+        row.appendChild(rightCol);
+        modesContainer.appendChild(row);
+
+        dialRenderers[idx] = { dialBox, trackEl };
+        renderDialNumbers(idx);
+
+        let dragging = false;
+        let lastX = 0;
+        let accumPx = 0;
+        const pxPerStep = 18;
+
+        const onPointerDown = (e) => {
+          selectSpeed(idx);
+          dragging = true;
+          lastX = e.clientX ?? (e.touches && e.touches[0].clientX) ?? 0;
+          accumPx = 0;
+        };
+
+        const onPointerMove = (e) => {
+          if (!dragging) return;
+          const clientX = e.clientX ?? (e.touches && e.touches[0].clientX);
+          if (typeof clientX !== "number") return;
+          const dx = clientX - lastX;
+          lastX = clientX;
+          accumPx += dx;
+
+          while (Math.abs(accumPx) >= pxPerStep) {
+            if (accumPx > 0) {
+              state.values[idx] = clampCount(state.values[idx] - 1);
+              accumPx -= pxPerStep;
+            } else {
+              state.values[idx] = clampCount(state.values[idx] + 1);
+              accumPx += pxPerStep;
+            }
+            renderDialNumbers(idx);
+            liveMetaEl.textContent = `${SPEEDS[idx].label} • العدد المختار: ${state.values[idx]}`;
+          }
+        };
+
+        const onPointerUp = () => {
+          dragging = false;
+          accumPx = 0;
+        };
+
+        dialBox.addEventListener("pointerdown", onPointerDown);
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+        window.addEventListener("pointercancel", onPointerUp);
+      });
+    }
+
+    musicChipsEl.querySelectorAll(".c0001-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.musicMode = chip.dataset.music;
+        musicChipsEl.querySelectorAll(".c0001-chip").forEach((c) => {
+          c.classList.toggle("active", c === chip);
+        });
+      });
+    });
+
+    cueChipsEl.querySelectorAll(".c0001-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.cueMode = chip.dataset.cue;
+        cueChipsEl.querySelectorAll(".c0001-chip").forEach((c) => {
+          c.classList.toggle("active", c === chip);
+        });
+      });
+    });
+
+    function stopCounter() {
+      state.isRunning = false;
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      liveNumEl.classList.remove("pulse");
+      stopSteadyMusic();
+      Object.values(cueAudioEls).forEach((a) => {
+        try { a.pause(); a.currentTime = 0; } catch (_) {}
+      });
+    }
+
+    function startCounter() {
+      stopCounter();
+      const idx = state.selectedSpeedIndex;
+      const target = clampCount(state.values[idx]);
+      const speedCfg = SPEEDS[idx];
+      const labels = CUE_LABELS[state.cueMode] || [];
+
+      state.currentCount = 0;
+      state.cueStepIndex = 0;
+      state.isRunning = true;
+      liveNumEl.classList.remove("finished");
+      liveNumEl.textContent = "0";
+      cueBadgeEl.textContent = "بدء...";
+      liveMetaEl.textContent = `جاري العد (${speedCfg.label}) حتى ${target}...`;
+
+      startSteadyMusic();
+
+      if (state.cueMode !== "none") {
+        playCueAudioFile(state.cueMode, speedCfg.rate);
+      }
+
+      state.timerId = setInterval(() => {
+        if (!state.isRunning) return;
+        state.currentCount += 1;
+
+        if (labels.length > 0) {
+          const cueText = labels[state.cueStepIndex % labels.length];
+          state.cueStepIndex += 1;
+          cueBadgeEl.textContent = cueText;
+          if (state.cueMode !== "none" && state.currentCount % 2 === 1) {
+            playCueAudioFile(state.cueMode, speedCfg.rate);
+          }
+        } else {
+          cueBadgeEl.textContent = speedCfg.label;
+        }
+
+        liveNumEl.textContent = String(state.currentCount);
+        liveNumEl.classList.remove("pulse");
+        void liveNumEl.offsetWidth;
+        liveNumEl.classList.add("pulse");
+
+        liveMetaEl.textContent = `${speedCfg.label} • ${state.currentCount} من ${target}`;
+
+        if (state.currentCount >= target) {
+          stopCounter();
+          cueBadgeEl.textContent = "اكتمل";
+          liveNumEl.classList.add("finished");
+          liveMetaEl.textContent = `اكتمل التمرين (${target} عدّات) — ${speedCfg.label}`;
+        }
+      }, speedCfg.intervalMs);
+    }
+
+    doneBtn.addEventListener("click", startCounter);
+    stopBtn.addEventListener("click", () => {
+      stopCounter();
+      cueBadgeEl.textContent = "متوقف";
+      liveMetaEl.textContent = `تم الإيقاف عند ${state.currentCount} • العدد المختار: ${state.values[state.selectedSpeedIndex]}`;
+    });
+
+    buildRows();
+    liveMetaEl.textContent = `${SPEEDS[state.selectedSpeedIndex].label} • العدد المختار: ${state.values[state.selectedSpeedIndex]}`;
+  })();
+      </script>
+  const trackEl = document.createElement("div");
         trackEl.className = "c0001-dial-track";
 
         dialBox.appendChild(marker);
