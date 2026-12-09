@@ -8,6 +8,7 @@
       --accent: #e11d48;
       --accent-glow: rgba(225, 29, 72, 0.25);
       --ok: #10b981;
+      --warn: #fbbf24;
       --line: rgba(255, 255, 255, 0.1);
       color: var(--txt);
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
@@ -141,7 +142,6 @@
       padding: 0 2px;
     }
 
-    /* اختيار الأصوات (موسيقى + يمين/يسار + فوق/تحت) */
     .c0001-audio-box {
       background: var(--bg-row);
       border: 1px solid var(--line);
@@ -180,6 +180,13 @@
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
+    }
+
+    .c0001-audio-status {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--warn);
+      min-height: 18px;
     }
 
     .c0001-actions {
@@ -280,7 +287,6 @@
 
   <div class="c0001-modes" id="c0001-modes"></div>
 
-  <!-- اختيار الأصوات قبل الضغط على تم -->
   <div class="c0001-audio-box">
     <div class="c0001-audio-title">اختيار الأصوات (يمكن دمج الموسيقى مع صوت حركة واحد)</div>
     <div class="c0001-audio-grid" id="c0001-sound-controls">
@@ -288,6 +294,7 @@
       <button type="button" class="c0001-sound-btn active" data-cue="lr">صوت يمين / يسار</button>
       <button type="button" class="c0001-sound-btn" data-cue="ud">صوت فوق / تحت</button>
     </div>
+    <div id="c0001-audio-status" class="c0001-audio-status"></div>
   </div>
 
   <div class="c0001-actions">
@@ -305,9 +312,9 @@
 <script>
   (function () {
     const SOUND_FILES = {
-      music: "../3-assets/sounds/music-1.mp3",
-      lr: "../3-assets/sounds/right _ left .mp3",
-      ud: "../3-assets/sounds/up _ down .mp3"
+      music: "../3-assets/sounds/music_1.mp3",
+      lr: "../3-assets/sounds/right_left .mp3",
+      ud: "../3-assets/sounds/up_down .mp3"
     };
 
     const MIN_COUNT = 1;
@@ -329,7 +336,7 @@
       selectedSpeedIndex: 1,
       values: SPEEDS.map((s) => s.defaultTarget),
       musicEnabled: true,
-      activeCue: "lr", // "lr" | "ud" | null
+      activeCue: "lr",
       currentCount: 0,
       cueStepIndex: 0,
       isRunning: false,
@@ -339,26 +346,56 @@
     const modesContainer = document.getElementById("c0001-modes");
     const musicBtn = document.getElementById("c0001-music-btn");
     const cueBtns = Array.from(document.querySelectorAll("#c0001-sound-controls .c0001-sound-btn[data-cue]"));
+    const audioStatusEl = document.getElementById("c0001-audio-status");
     const doneBtn = document.getElementById("c0001-done-btn");
     const stopBtn = document.getElementById("c0001-stop-btn");
     const cueBadgeEl = document.getElementById("c0001-cue-badge");
     const liveNumEl = document.getElementById("c0001-live-num");
     const liveMetaEl = document.getElementById("c0001-live-meta");
 
-    // كائن الموسيقى الثابتة المستمرة دون انقطاع
-    const musicAudio = new Audio(encodeURI(SOUND_FILES.music));
+    const loadErrors = new Set();
+
+    function createAudioWithFallback(label, relPath) {
+      const audio = new Audio();
+      audio.preload = "auto";
+      let triedRaw = false;
+      audio.src = encodeURI(relPath);
+
+      audio.addEventListener("error", () => {
+        if (!triedRaw) {
+          triedRaw = true;
+          audio.src = relPath;
+          audio.load();
+        } else {
+          loadErrors.add(`${label} (${relPath})`);
+          renderAudioStatus();
+        }
+      });
+
+      audio.addEventListener("canplaythrough", () => {
+        loadErrors.delete(`${label} (${relPath})`);
+        renderAudioStatus();
+      });
+
+      return audio;
+    }
+
+    function renderAudioStatus() {
+      if (loadErrors.size > 0) {
+        audioStatusEl.textContent = "تعذر تحميل: " + Array.from(loadErrors).join(" ، ") + " — تأكد من مطابقة الاسم والمكان في GitHub.";
+      } else {
+        audioStatusEl.textContent = "";
+      }
+    }
+
+    const musicAudio = createAudioWithFallback("الموسيقى", SOUND_FILES.music);
     musicAudio.loop = true;
-    musicAudio.preload = "auto";
     musicAudio.volume = 0.4;
 
-    // كائنات أصوات الحركة (يمين/يسار و فوق/تحت)
     const cueAudios = {
-      lr: new Audio(encodeURI(SOUND_FILES.lr)),
-      ud: new Audio(encodeURI(SOUND_FILES.ud))
+      lr: createAudioWithFallback("صوت يمين/يسار", SOUND_FILES.lr),
+      ud: createAudioWithFallback("صوت فوق/تحت", SOUND_FILES.ud)
     };
-    Object.values(cueAudios).forEach((aud) => {
-      aud.preload = "auto";
-    });
 
     function syncSoundButtonsUI() {
       musicBtn.classList.toggle("active", state.musicEnabled);
@@ -372,7 +409,6 @@
       syncSoundButtonsUI();
     });
 
-    // اختيار صوت حركة واحد فقط (أو إلغاؤه بالضغط عليه مرة أخرى) مع إبقاء الموسيقى مستقلة
     cueBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         const clickedCue = btn.dataset.cue;
@@ -385,7 +421,28 @@
       if (!state.musicEnabled) return;
       try {
         musicAudio.currentTime = 0;
-        musicAudio.play().catch(() => {});
+        const p = musicAudio.play();
+        if (p && typeof p.catch === "function") {
+          p.catch((err) => {
+            audioStatusEl.textContent = "تنبيه تشغيل الموسيقى: " + (err && err.message ? err.message : "تحقق من الملف الصوتي");
+          });
+        }
+      } catch (_) {}
+    }
+
+    function startCueLoop(cueKey, speedRate) {
+      const aud = cueAudios[cueKey];
+      if (!aud) return;
+      try {
+        aud.loop = true;
+        aud.playbackRate = speedRate || 1.0;
+        aud.currentTime = 0;
+        const p = aud.play();
+        if (p && typeof p.catch === "function") {
+          p.catch((err) => {
+            audioStatusEl.textContent = "تنبيه تشغيل صوت الحركة: " + (err && err.message ? err.message : "تحقق من الملف الصوتي");
+          });
+        }
       } catch (_) {}
     }
 
@@ -397,21 +454,11 @@
 
       Object.values(cueAudios).forEach((aud) => {
         try {
+          aud.loop = false;
           aud.pause();
           aud.currentTime = 0;
         } catch (_) {}
       });
-    }
-
-    function triggerCueClip(cueKey, speedRate) {
-      const aud = cueAudios[cueKey];
-      if (!aud) return;
-      try {
-        aud.pause();
-        aud.currentTime = 0;
-        aud.playbackRate = speedRate || 1.0;
-        aud.play().catch(() => {});
-      } catch (_) {}
     }
 
     const dialRenderers = [];
@@ -565,6 +612,9 @@
       liveMetaEl.textContent = `جاري العد (${speedCfg.label}) حتى ${target}...`;
 
       startMusicLoop();
+      if (cueKey) {
+        startCueLoop(cueKey, speedCfg.rate);
+      }
 
       state.timerId = setInterval(() => {
         if (!state.isRunning) return;
@@ -574,7 +624,6 @@
           const cueText = labels[state.cueStepIndex % labels.length];
           state.cueStepIndex += 1;
           cueBadgeEl.textContent = cueText;
-          triggerCueClip(cueKey, speedCfg.rate);
         } else {
           cueBadgeEl.textContent = state.musicEnabled ? "موسيقى" : speedCfg.label;
         }
