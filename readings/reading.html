@@ -1,1 +1,436 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>جلسة القراءة</title>
+  <style>
+    :root {
+      --bg: #140c10;
+      --surface: rgba(255, 255, 255, 0.03);
+      --surface-strong: rgba(255, 255, 255, 0.06);
+      --border: rgba(235, 195, 212, 0.16);
+      --plum: #5a2338;
+      --plum-soft: rgba(122, 46, 77, 0.22);
+      --text: #f5eef2;
+      --muted: #b9a4ae;
+      --locked: rgba(255, 255, 255, 0.02);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px 16px 64px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: radial-gradient(circle at top, #28111b 0%, var(--bg) 60%);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 600;
+    }
+
+    .status-pill {
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--plum-soft);
+      color: var(--text);
+    }
+
+    .questions-grid {
+      display: grid;
+      gap: 22px;
+    }
+
+    .question-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .question-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+
+    .question-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .state-tag {
+      font-size: 0.8rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .card-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .card-frame {
+      width: 180px;
+      aspect-ratio: 2 / 3.2;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      background: var(--surface-strong);
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .card-back {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 16px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      background:
+        repeating-linear-gradient(
+          45deg,
+          rgba(122, 46, 77, 0.14),
+          rgba(122, 46, 77, 0.14) 8px,
+          transparent 8px,
+          transparent 16px
+        );
+    }
+
+    .card-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-frame img.reversed {
+      transform: rotate(180deg);
+    }
+
+    .card-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .levels {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 700px) {
+      .levels {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .level-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--surface-strong);
+      min-height: 110px;
+    }
+
+    .level-box.locked {
+      background: var(--locked);
+      opacity: 0.72;
+    }
+
+    .level-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #f0d7e2;
+    }
+
+    .level-text {
+      font-size: 0.92rem;
+      color: var(--text);
+      white-space: pre-line;
+    }
+
+    .level-locked-msg {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .notes-box {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    .notes-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 78px;
+      resize: vertical;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--text);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+
+    .notes-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--plum-soft);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.84rem;
+    }
+
+    button:hover {
+      background: var(--plum);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1 id="sessionTitle">جلسة القراءة</h1>
+        <div id="sessionHint" class="card-meta">ملاحظاتك محفوظة على هاتفك فقط</div>
+      </div>
+      <div id="sessionStatus" class="status-pill">بانتظار التحديث</div>
+    </header>
+
+    <main id="questionsGrid" class="questions-grid"></main>
+  </div>
+
+  <!-- مثال لربط ملفات الشروحات عند جاهزيتها:
+  <script src="./question01/q01-c0.js"></script>
+  -->
+
+  <script>
+    // بيانات احتياطية للاختبار فقط؛ تُستبدل تلقائياً بـ window.READINGS عند تحميل ملفاتك
+    const FALLBACK_READINGS = {
+      q01: {
+        c0: {
+          title: "بطاقة 0",
+          image: "./cards/c0.jpg",
+          levels: {
+            1: "شرح المستوى الأول للسؤال 1...",
+            2: "شرح المستوى الثاني للسؤال 1...",
+            3: "شرح المستوى الثالث للسؤال 1..."
+          }
+        }
+      }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session") || "demo-session";
+
+    // حالة تجريبية تمثل ما قررته المدربة لهذا العميل
+    const DEMO_SESSION = {
+      title: "قراءة خاصة",
+      questions: [
+        { id: "q01", label: "السؤال 1", cardId: "c0", revealed: true,  reversed: true,  allowedLevels: [1] },
+        { id: "q02", label: "السؤال 2", cardId: "c0", revealed: false, reversed: false, allowedLevels: [1, 2] },
+        { id: "q03", label: "السؤال 3", cardId: "c0", revealed: false, reversed: false, allowedLevels: [1, 2, 3] }
+      ]
+    };
+
+    function getCardData(questionId, cardId) {
+      const globalBank = window.READINGS && window.READINGS[questionId] && window.READINGS[questionId][cardId];
+      if (globalBank) {
+        return {
+          title: globalBank.title || cardId,
+          image: globalBank.image || `./cards/${cardId}.jpg`,
+          levels: {
+            1: globalBank.levels?.[1]?.text ?? globalBank.levels?.[1] ?? "",
+            2: globalBank.levels?.[2]?.text ?? globalBank.levels?.[2] ?? "",
+            3: globalBank.levels?.[3]?.text ?? globalBank.levels?.[3] ?? ""
+          }
+        };
+      }
+      const fallback = FALLBACK_READINGS[questionId]?.[cardId];
+      return fallback || {
+        title: cardId,
+        image: `./cards/${cardId}.jpg`,
+        levels: { 1: "", 2: "", 3: "" }
+      };
+    }
+
+    function noteStorageKey(questionId) {
+      return `reading_note_${sessionId}_${questionId}`;
+    }
+
+    function renderSession(session) {
+      document.getElementById("sessionTitle").textContent = session.title || "جلسة القراءة";
+      const revealedCount = session.questions.filter(q => q.revealed).length;
+      document.getElementById("sessionStatus").textContent =
+        `المكشوف: ${revealedCount} من ${session.questions.length}`;
+
+      const grid = document.getElementById("questionsGrid");
+      grid.innerHTML = "";
+
+      session.questions.forEach((q) => {
+        const cardData = getCardData(q.id, q.cardId);
+        const allowed = Array.isArray(q.allowedLevels) ? q.allowedLevels : [];
+        const savedNote = localStorage.getItem(noteStorageKey(q.id)) || "";
+
+        const section = document.createElement("section");
+        section.className = "question-card";
+
+        const stageHtml = q.revealed
+          ? `
+            <div class="card-frame">
+              <img
+                src="${cardData.image}"
+                alt="${cardData.title}"
+                class="${q.reversed ? "reversed" : ""}"
+                onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=card-back>تعذّر تحميل الصورة<br>${cardData.image}</div>';"
+              />
+            </div>
+            <div class="card-meta">${cardData.title} — ${q.reversed ? "مقلوبة" : "معتدلة"}</div>
+          `
+          : `
+            <div class="card-frame">
+              <div class="card-back">بطاقة مقلوبة<br>بانتظار الكشف</div>
+            </div>
+            <div class="card-meta">لم تُكشف بعد</div>
+          `;
+
+        const levelLabels = {
+          1: "المستوى الأول",
+          2: "المستوى الثاني",
+          3: "المستوى الثالث"
+        };
+
+        const levelsHtml = [1, 2, 3].map((lvl) => {
+          const isAllowed = allowed.includes(lvl);
+          let bodyHtml = "";
+
+          if (!q.revealed) {
+            bodyHtml = `<div class="level-locked-msg">يظهر بعد كشف البطاقة</div>`;
+          } else if (!isAllowed) {
+            bodyHtml = `<div class="level-locked-msg">غير متاح في باقتك الحالية</div>`;
+          } else {
+            bodyHtml = `<div class="level-text">${cardData.levels[lvl] || "لا يوجد نص مضاف بعد."}</div>`;
+          }
+
+          return `
+            <div class="level-box ${(!q.revealed || !isAllowed) ? "locked" : ""}">
+              <div class="level-title">${levelLabels[lvl]}</div>
+              ${bodyHtml}
+            </div>
+          `;
+        }).join("");
+
+        section.innerHTML = `
+          <div class="question-top">
+            <h2 class="question-title">${q.label}</h2>
+            <span class="state-tag">${q.revealed ? "مكشوف" : "مقلوب"}</span>
+          </div>
+
+          <div class="card-stage">${stageHtml}</div>
+
+          <div class="levels">${levelsHtml}</div>
+
+          <div class="notes-box">
+            <div class="notes-label">
+              <span>ملاحظاتي الخاصة (على هذا الجهاز)</span>
+              <span id="saveState_${q.id}">${savedNote ? "محفوظ" : ""}</span>
+            </div>
+            <textarea
+              id="note_${q.id}"
+              placeholder="اكتب شعورك أو تأملك هنا..."
+            >${savedNote}</textarea>
+            <div class="notes-actions">
+              <span>لا تُرسل إلى الخادم</span>
+              <button type="button" data-copy="${q.id}">نسخ لتيليغرام</button>
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(section);
+
+        const textarea = section.querySelector(`#note_${q.id}`);
+        const saveState = section.querySelector(`#saveState_${q.id}`);
+        textarea.addEventListener("input", () => {
+          localStorage.setItem(noteStorageKey(q.id), textarea.value);
+          saveState.textContent = "تم الحفظ";
+        });
+
+        const copyBtn = section.querySelector(`[data-copy="${q.id}"]`);
+        copyBtn.addEventListener("click", async () => {
+          const textToCopy = `${q.label}:\n${textarea.value.trim()}`;
+          try {
+            await navigator.clipboard.writeText(textToCopy);
+            copyBtn.textContent = "تم النسخ";
+            setTimeout(() => (copyBtn.textContent = "نسخ لتيليغرام"), 1500);
+          } catch {
+            copyBtn.textContent = "انسخ يدوياً";
+          }
+        });
+      });
+    }
+
+    renderSession(DEMO_SESSION);
+  </script>
+</body>
+</html>
 
