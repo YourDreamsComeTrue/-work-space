@@ -1,1 +1,426 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عرض الصور التفاعلي</title>
+    <style>
+        :root {
+            --bg-color: #141118;
+            --surface: rgba(255, 255, 255, 0.05);
+            --border: rgba(186, 155, 219, 0.25);
+            --accent: #a67cd1;
+            --accent-soft: rgba(166, 124, 209, 0.18);
+            --text-main: #f3eff7;
+            --text-muted: #b0a4bd;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .carousel-app {
+            width: 100%;
+            max-width: 900px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .slide-counter {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .audio-toggles {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover,
+        .btn.active {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: #e6d6f5;
+        }
+
+        .viewport {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(0, 0, 0, 0.25);
+        }
+
+        .track {
+            display: flex;
+            transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            direction: ltr;
+        }
+
+        .slide {
+            min-width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            gap: 14px;
+            direction: rtl;
+        }
+
+        .slide img {
+            width: 100%;
+            max-height: 55vh;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .slide-audio-box {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .slide-audio-box audio {
+            width: 100%;
+            height: 36px;
+            outline: none;
+            opacity: 0.85;
+        }
+
+        .audio-status {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .nav-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .progress-bar-container {
+            flex: 1;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            transition: width 0.2s linear;
+        }
+
+        .dots {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .dot.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body>
+
+<div class="carousel-app">
+    <div class="top-bar">
+        <div class="slide-counter" id="slideCounter">1 / 1</div>
+        <div class="audio-toggles">
+            <button id="toggleVoiceBtn" class="btn active" type="button">التسجيل الصوتي: مشغل</button>
+            <button id="toggleBgMusicBtn" class="btn" type="button">موسيقى الخلفية: متوقفة</button>
+        </div>
+    </div>
+
+    <div class="viewport">
+        <div class="track" id="carouselTrack"></div>
+    </div>
+
+    <div class="nav-controls">
+        <button id="prevBtn" class="btn" type="button">السابق</button>
+        <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+        <button id="nextBtn" class="btn" type="button">التالي</button>
+    </div>
+
+    <div class="dots" id="dotsContainer"></div>
+</div>
+
+<audio id="bgMusic" loop></audio>
+
+<!-- لتغيير الكاروسال: بدّل اسم الملف هنا إلى project-01-carousel-02.js وهكذا -->
+<script src="project-01-carousel-01.js"></script>
+
+<script>
+    (function () {
+        const config = window.CAROUSEL_CONFIG || { slides: [], autoDelayMs: 10000 };
+        const slidesData = Array.isArray(config.slides) ? config.slides : [];
+        const AUTO_DELAY_MS = config.autoDelayMs || 10000;
+
+        const track = document.getElementById("carouselTrack");
+        const dotsContainer = document.getElementById("dotsContainer");
+        const slideCounter = document.getElementById("slideCounter");
+        const progressBar = document.getElementById("progressBar");
+        const prevBtn = document.getElementById("prevBtn");
+        const nextBtn = document.getElementById("nextBtn");
+        const toggleVoiceBtn = document.getElementById("toggleVoiceBtn");
+        const toggleBgMusicBtn = document.getElementById("toggleBgMusicBtn");
+        const bgMusic = document.getElementById("bgMusic");
+
+        if (config.backgroundMusic) {
+            bgMusic.src = config.backgroundMusic;
+        }
+
+        let currentIndex = 0;
+        let voiceEnabled = true;
+        let bgMusicEnabled = false;
+        let autoTimer = null;
+        let progressInterval = null;
+        const audioElements = [];
+
+        function initCarousel() {
+            track.innerHTML = "";
+            dotsContainer.innerHTML = "";
+            audioElements.length = 0;
+
+            slidesData.forEach((item, index) => {
+                const slide = document.createElement("div");
+                slide.className = "slide";
+
+                const img = document.createElement("img");
+                img.src = item.image;
+                img.alt = `صورة ${index + 1}`;
+                slide.appendChild(img);
+
+                const audioBox = document.createElement("div");
+                audioBox.className = "slide-audio-box";
+
+                if (item.audio && item.audio.trim() !== "") {
+                    const audio = document.createElement("audio");
+                    audio.controls = true;
+                    audio.src = item.audio;
+                    audio.preload = "metadata";
+
+                    const status = document.createElement("div");
+                    status.className = "audio-status";
+                    status.textContent = "تسجيل صوتي مرفق";
+
+                    audio.addEventListener("ended", () => {
+                        if (index === currentIndex && voiceEnabled) {
+                            goToSlide(currentIndex + 1);
+                        }
+                    });
+
+                    audio.addEventListener("timeupdate", () => {
+                        if (index === currentIndex && voiceEnabled && audio.duration) {
+                            const percent = (audio.currentTime / audio.duration) * 100;
+                            progressBar.style.width = `${percent}%`;
+                        }
+                    });
+
+                    audio.addEventListener("error", () => {
+                        if (index === currentIndex) {
+                            status.textContent = "تعذر تحميل الصوت — انتقال تلقائي بعد 10 ثوانٍ";
+                            startFallbackTimer();
+                        }
+                    });
+
+                    audioBox.appendChild(audio);
+                    audioBox.appendChild(status);
+                    audioElements.push(audio);
+                } else {
+                    const status = document.createElement("div");
+                    status.className = "audio-status";
+                    status.textContent = "بدون تسجيل صوتي (انتقال تلقائي بعد 10 ثوانٍ)";
+                    audioBox.appendChild(status);
+                    audioElements.push(null);
+                }
+
+                slide.appendChild(audioBox);
+                track.appendChild(slide);
+
+                const dot = document.createElement("button");
+                dot.type = "button";
+                dot.className = "dot";
+                dot.addEventListener("click", () => goToSlide(index));
+                dotsContainer.appendChild(dot);
+            });
+
+            goToSlide(0);
+        }
+
+        function clearTimers() {
+            if (autoTimer) {
+                clearTimeout(autoTimer);
+                autoTimer = null;
+            }
+            if (progressInterval) {
+                clearInterval(progressInterval);
+                progressInterval = null;
+            }
+            progressBar.style.width = "0%";
+        }
+
+        function stopAllVoiceAudios() {
+            audioElements.forEach((audio) => {
+                if (audio) {
+                    audio.pause();
+                    audio.currentTime = 0;
+                }
+            });
+        }
+
+        function startFallbackTimer() {
+            clearTimers();
+            const startTime = Date.now();
+
+            progressInterval = setInterval(() => {
+                const elapsed = Date.now() - startTime;
+                const percent = Math.min((elapsed / AUTO_DELAY_MS) * 100, 100);
+                progressBar.style.width = `${percent}%`;
+            }, 100);
+
+            autoTimer = setTimeout(() => {
+                goToSlide(currentIndex + 1);
+            }, AUTO_DELAY_MS);
+        }
+
+        function goToSlide(index) {
+            if (slidesData.length === 0) return;
+
+            clearTimers();
+            stopAllVoiceAudios();
+
+            if (index >= slidesData.length) {
+                currentIndex = 0;
+            } else if (index < 0) {
+                currentIndex = slidesData.length - 1;
+            } else {
+                currentIndex = index;
+            }
+
+            track.style.transform = `translateX(-${currentIndex * 100}%)`;
+            slideCounter.textContent = `${currentIndex + 1} / ${slidesData.length}`;
+
+            const dots = dotsContainer.querySelectorAll(".dot");
+            dots.forEach((dot, i) => {
+                dot.classList.toggle("active", i === currentIndex);
+            });
+
+            const currentAudio = audioElements[currentIndex];
+            if (voiceEnabled && currentAudio) {
+                currentAudio.play().catch(() => {
+                    startFallbackTimer();
+                });
+            } else {
+                startFallbackTimer();
+            }
+        }
+
+        prevBtn.addEventListener("click", () => goToSlide(currentIndex - 1));
+        nextBtn.addEventListener("click", () => goToSlide(currentIndex + 1));
+
+        toggleVoiceBtn.addEventListener("click", () => {
+            voiceEnabled = !voiceEnabled;
+            toggleVoiceBtn.classList.toggle("active", voiceEnabled);
+            toggleVoiceBtn.textContent = voiceEnabled
+                ? "التسجيل الصوتي: مشغل"
+                : "التسجيل الصوتي: متوقف";
+
+            const currentAudio = audioElements[currentIndex];
+            if (!voiceEnabled) {
+                if (currentAudio) currentAudio.pause();
+                startFallbackTimer();
+            } else if (currentAudio) {
+                clearTimers();
+                currentAudio.play().catch(() => startFallbackTimer());
+            }
+        });
+
+        toggleBgMusicBtn.addEventListener("click", () => {
+            bgMusicEnabled = !bgMusicEnabled;
+            toggleBgMusicBtn.classList.toggle("active", bgMusicEnabled);
+            toggleBgMusicBtn.textContent = bgMusicEnabled
+                ? "موسيقى الخلفية: مشغلة"
+                : "موسيقى الخلفية: متوقفة";
+
+            if (bgMusicEnabled) {
+                bgMusic.volume = 0.25;
+                bgMusic.play().catch(() => {});
+            } else {
+                bgMusic.pause();
+            }
+        });
+
+        initCarousel();
+    })();
+</script>
+
+</body>
+</html>
 
