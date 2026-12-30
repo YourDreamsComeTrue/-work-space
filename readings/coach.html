@@ -350,13 +350,9 @@
       return out;
     }
 
-    function stripExistingSuffix(id) {
-      return id.replace(/-[a-z0-9]{4,12}$/i, "");
-    }
-
     function applyGeneratedSuffix() {
       const len = Number(document.getElementById("suffixLen").value) || 6;
-      const baseClean = sanitizeId(stripExistingSuffix(document.getElementById("baseId").value || state.baseId));
+      const baseClean = sanitizeId(document.getElementById("baseId").value || state.baseId);
       const suffix = generateCryptoSuffix(len);
       state.baseId = baseClean;
       state.sessionId = `${baseClean}-${suffix}`;
@@ -389,6 +385,7 @@
 
     function buildSessionExport() {
       return {
+        baseId: sanitizeId(state.baseId),
         sessionId: sanitizeId(state.sessionId),
         title: state.title,
         questions: state.questions.map(({ id, label, cardId, revealed, reversed, allowedLevels }) => ({
@@ -411,7 +408,7 @@
       try {
         const parsed = JSON.parse(raw);
         state = {
-          baseId: sanitizeId(parsed.baseId || stripExistingSuffix(sid)),
+          baseId: sanitizeId(parsed.baseId || state.baseId || sid),
           sessionId: sid,
           title: parsed.title || "قراءة خاصة",
           questions: Array.isArray(parsed.questions) && parsed.questions.length
@@ -563,7 +560,6 @@
 
     document.getElementById("sessionId").addEventListener("change", (e) => {
       state.sessionId = sanitizeId(e.target.value);
-      state.baseId = sanitizeId(stripExistingSuffix(state.sessionId));
       loadSessionFromLocal(state.sessionId);
       render();
     });
@@ -578,6 +574,7 @@
     document.getElementById("saveLocalBtn").addEventListener("click", () => {
       const safeId = sanitizeId(state.sessionId);
       state.sessionId = safeId;
+      state.baseId = sanitizeId(document.getElementById("baseId").value || state.baseId);
       localStorage.setItem(storageKey(safeId), JSON.stringify(state));
       syncJsonBox();
       notify("تم الحفظ محلياً");
@@ -606,10 +603,8 @@
       try {
         const parsed = JSON.parse(cleaned);
         state.title = parsed.title || state.title;
-        if (parsed.sessionId) {
-          state.sessionId = sanitizeId(parsed.sessionId);
-          state.baseId = sanitizeId(stripExistingSuffix(state.sessionId));
-        }
+        if (parsed.baseId) state.baseId = sanitizeId(parsed.baseId);
+        if (parsed.sessionId) state.sessionId = sanitizeId(parsed.sessionId);
         if (Array.isArray(parsed.questions)) state.questions = parsed.questions;
         render();
         notify("تم الاستيراد");
