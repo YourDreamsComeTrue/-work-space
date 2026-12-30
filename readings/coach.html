@@ -57,7 +57,7 @@
 
     .toolbar {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -71,6 +71,17 @@
       font-size: 0.82rem;
       color: var(--muted);
       margin-bottom: 6px;
+    }
+
+    .id-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .id-row select {
+      width: 78px;
+      flex-shrink: 0;
     }
 
     input[type="text"],
@@ -102,6 +113,7 @@
       cursor: pointer;
       font-family: inherit;
       font-size: 0.88rem;
+      white-space: nowrap;
     }
 
     button:hover { background: var(--plum); }
@@ -234,20 +246,35 @@
     <header class="header">
       <div>
         <h1>لوحة تحكم الكوتش</h1>
-        <div class="muted">توليد ملف الجلسة داخل <code>sessions/</code> ونسخ رابط العميل بدون مزامنة</div>
+        <div class="muted">اكتبي الجزء الأساسي للملف ثم ولّدي لاحقة عشوائية قوية لاسم الجلسة</div>
       </div>
       <div id="toast" class="toast"></div>
     </header>
 
     <section class="toolbar">
       <div class="field">
-        <label for="sessionId">معرّف الجلسة (Session ID)</label>
-        <input id="sessionId" type="text" value="client-0000001" />
+        <label for="baseId">الجزء الأساسي للملف</label>
+        <input id="baseId" type="text" value="client-0000001" />
       </div>
+
+      <div class="field">
+        <label for="sessionId">الاسم النهائي للجلسة (مع اللاحقة)</label>
+        <div class="id-row">
+          <input id="sessionId" type="text" value="client-0000001" />
+          <select id="suffixLen" title="طول اللاحقة">
+            <option value="4">4</option>
+            <option value="6" selected>6</option>
+            <option value="8">8</option>
+          </select>
+          <button type="button" id="genSuffixBtn">توليد لاحقة</button>
+        </div>
+      </div>
+
       <div class="field">
         <label for="sessionTitle">عنوان الجلسة</label>
         <input id="sessionTitle" type="text" value="قراءة خاصة" />
       </div>
+
       <div class="field">
         <label for="clientUrl">رابط صفحة العميل</label>
         <input id="clientUrl" type="text" readonly />
@@ -292,6 +319,7 @@
     }
 
     let state = {
+      baseId: "client-0000001",
       sessionId: "client-0000001",
       title: "قراءة خاصة",
       questions: cloneDefaultQuestions()
@@ -305,7 +333,35 @@
     }
 
     function sanitizeId(raw) {
-      return (raw || "client-0000001").trim().replace(/[^a-zA-Z0-9_-]/g, "") || "client-0000001";
+      return (raw || "client-0000001")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "") || "client-0000001";
+    }
+
+    function generateCryptoSuffix(length = 6) {
+      const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+      const bytes = new Uint8Array(length);
+      crypto.getRandomValues(bytes);
+      let out = "";
+      for (let i = 0; i < length; i++) {
+        out += alphabet[bytes[i] % alphabet.length];
+      }
+      return out;
+    }
+
+    function stripExistingSuffix(id) {
+      return id.replace(/-[a-z0-9]{4,12}$/i, "");
+    }
+
+    function applyGeneratedSuffix() {
+      const len = Number(document.getElementById("suffixLen").value) || 6;
+      const baseClean = sanitizeId(stripExistingSuffix(document.getElementById("baseId").value || state.baseId));
+      const suffix = generateCryptoSuffix(len);
+      state.baseId = baseClean;
+      state.sessionId = `${baseClean}-${suffix}`;
+      render();
+      notify(`تم توليد: ${state.sessionId}`);
     }
 
     function storageKey(sid) {
@@ -355,6 +411,7 @@
       try {
         const parsed = JSON.parse(raw);
         state = {
+          baseId: sanitizeId(parsed.baseId || stripExistingSuffix(sid)),
           sessionId: sid,
           title: parsed.title || "قراءة خاصة",
           questions: Array.isArray(parsed.questions) && parsed.questions.length
@@ -384,6 +441,7 @@
     }
 
     function render() {
+      document.getElementById("baseId").value = state.baseId;
       document.getElementById("sessionId").value = state.sessionId;
       document.getElementById("sessionTitle").value = state.title;
       updateClientUrl();
@@ -497,8 +555,15 @@
       syncJsonBox();
     }
 
+    document.getElementById("baseId").addEventListener("input", (e) => {
+      state.baseId = sanitizeId(e.target.value);
+    });
+
+    document.getElementById("genSuffixBtn").addEventListener("click", applyGeneratedSuffix);
+
     document.getElementById("sessionId").addEventListener("change", (e) => {
       state.sessionId = sanitizeId(e.target.value);
+      state.baseId = sanitizeId(stripExistingSuffix(state.sessionId));
       loadSessionFromLocal(state.sessionId);
       render();
     });
@@ -541,6 +606,10 @@
       try {
         const parsed = JSON.parse(cleaned);
         state.title = parsed.title || state.title;
+        if (parsed.sessionId) {
+          state.sessionId = sanitizeId(parsed.sessionId);
+          state.baseId = sanitizeId(stripExistingSuffix(state.sessionId));
+        }
         if (Array.isArray(parsed.questions)) state.questions = parsed.questions;
         render();
         notify("تم الاستيراد");
