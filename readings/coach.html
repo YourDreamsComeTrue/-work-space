@@ -234,7 +234,7 @@
     <header class="header">
       <div>
         <h1>لوحة تحكم الكوتش</h1>
-        <div class="muted">اختيار البطاقات، حالة الكشف، المستويات المسموحة، وملاحظاتك الخاصة (لا تُعرض للعميل)</div>
+        <div class="muted">توليد ملف الجلسة داخل <code>sessions/</code> ونسخ رابط العميل بدون مزامنة</div>
       </div>
       <div id="toast" class="toast"></div>
     </header>
@@ -242,7 +242,7 @@
     <section class="toolbar">
       <div class="field">
         <label for="sessionId">معرّف الجلسة (Session ID)</label>
-        <input id="sessionId" type="text" value="client-01" />
+        <input id="sessionId" type="text" value="client-0000001" />
       </div>
       <div class="field">
         <label for="sessionTitle">عنوان الجلسة</label>
@@ -255,10 +255,11 @@
     </section>
 
     <div class="actions-row">
-      <button type="button" id="saveLocalBtn">حفظ محلياً (متصفح الكوتش)</button>
+      <button type="button" id="downloadJsBtn">تحميل ملف الجلسة (.js)</button>
+      <button type="button" id="saveLocalBtn" class="secondary">حفظ محلياً</button>
       <button type="button" id="copyLinkBtn" class="secondary">نسخ رابط العميل</button>
-      <button type="button" id="exportJsonBtn" class="secondary">تحديث JSON الجلسة</button>
-      <button type="button" id="copyJsonBtn" class="secondary">نسخ JSON</button>
+      <button type="button" id="exportJsonBtn" class="secondary">تحديث المعاينة</button>
+      <button type="button" id="copyJsonBtn" class="secondary">نسخ الكود</button>
       <button type="button" id="importJsonBtn" class="secondary">استيراد JSON</button>
     </div>
 
@@ -266,8 +267,8 @@
 
     <section class="json-box">
       <div class="q-head">
-        <strong>ملف إعداد الجلسة (JSON)</strong>
-        <span class="muted">يمكن حفظه كملف للعميل أو ربطه لاحقاً بقاعدة بيانات خفيفة</span>
+        <strong>معاينة محتوى ملف الجلسة</strong>
+        <span class="muted">ضع الملف الناتج في <code>readings/sessions/</code></span>
       </div>
       <textarea id="jsonOutput" spellcheck="false"></textarea>
     </section>
@@ -278,7 +279,7 @@
   -->
 
   <script>
-    const CARD_OPTIONS = ["c0", "c1", "c2", "c3"]; // عدّليها أو ولّديها تلقائياً لـ 78 بطاقة
+    const CARD_OPTIONS = Array.from({ length: 78 }, (_, i) => `c${i}`);
 
     const DEFAULT_QUESTIONS = [
       { id: "q01", label: "السؤال 1", cardId: "c0", revealed: false, reversed: false, allowedLevels: [1], coachNote: "" },
@@ -286,17 +287,25 @@
       { id: "q03", label: "السؤال 3", cardId: "c0", revealed: false, reversed: false, allowedLevels: [1], coachNote: "" }
     ];
 
+    function cloneDefaultQuestions() {
+      return JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+    }
+
     let state = {
-      sessionId: "client-01",
+      sessionId: "client-0000001",
       title: "قراءة خاصة",
-      questions: structuredClone(DEFAULT_QUESTIONS)
+      questions: cloneDefaultQuestions()
     };
 
     const toastEl = document.getElementById("toast");
     function notify(msg) {
       toastEl.textContent = msg;
       clearTimeout(notify._t);
-      notify._t = setTimeout(() => (toastEl.textContent = ""), 2200);
+      notify._t = setTimeout(() => (toastEl.textContent = ""), 2400);
+    }
+
+    function sanitizeId(raw) {
+      return (raw || "client-0000001").trim().replace(/[^a-zA-Z0-9_-]/g, "") || "client-0000001";
     }
 
     function storageKey(sid) {
@@ -304,7 +313,7 @@
     }
 
     function updateClientUrl() {
-      const sid = document.getElementById("sessionId").value.trim() || "client-01";
+      const sid = sanitizeId(document.getElementById("sessionId").value);
       const base = new URL("./reading.html", window.location.href);
       base.searchParams.set("session", sid);
       document.getElementById("clientUrl").value = base.toString();
@@ -324,7 +333,7 @@
 
     function buildSessionExport() {
       return {
-        sessionId: state.sessionId,
+        sessionId: sanitizeId(state.sessionId),
         title: state.title,
         questions: state.questions.map(({ id, label, cardId, revealed, reversed, allowedLevels }) => ({
           id, label, cardId, revealed, reversed, allowedLevels
@@ -332,8 +341,12 @@
       };
     }
 
+    function buildSessionJsText() {
+      return `window.CLIENT_SESSION = ${JSON.stringify(buildSessionExport(), null, 2)};\n`;
+    }
+
     function syncJsonBox() {
-      document.getElementById("jsonOutput").value = JSON.stringify(buildSessionExport(), null, 2);
+      document.getElementById("jsonOutput").value = buildSessionJsText();
     }
 
     function loadSessionFromLocal(sid) {
@@ -346,12 +359,28 @@
           title: parsed.title || "قراءة خاصة",
           questions: Array.isArray(parsed.questions) && parsed.questions.length
             ? parsed.questions
-            : structuredClone(DEFAULT_QUESTIONS)
+            : cloneDefaultQuestions()
         };
-        document.getElementById("sessionTitle").value = state.title;
       } catch {
-        // تجاهل التالف
+        // تجاهل البيانات التالفة
       }
+    }
+
+    function downloadClientJs() {
+      const safeId = sanitizeId(state.sessionId);
+      const fileName = `${safeId}.js`;
+      const content = buildSessionJsText();
+
+      const blob = new Blob([content], { type: "application/javascript;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.click();
+
+      URL.revokeObjectURL(url);
+      notify(`تم تنزيل ${fileName}`);
     }
 
     function render() {
@@ -362,14 +391,19 @@
       const list = document.getElementById("questionsList");
       list.innerHTML = "";
 
+      const extraOptions = state.questions
+        .map((q) => q.cardId)
+        .filter((c) => c && !CARD_OPTIONS.includes(c));
+      const allOptions = [...new Set([...CARD_OPTIONS, ...extraOptions])];
+
       state.questions.forEach((q, idx) => {
         const preview = readCardPreview(q.id, q.cardId);
         const panel = document.createElement("section");
         panel.className = "q-panel";
 
-        const optionsHtml = CARD_OPTIONS.map(
-          (c) => `<option value="${c}" ${q.cardId === c ? "selected" : ""}>${c}</option>`
-        ).join("");
+        const optionsHtml = allOptions
+          .map((c) => `<option value="${c}" ${q.cardId === c ? "selected" : ""}>${c}</option>`)
+          .join("");
 
         panel.innerHTML = `
           <div class="q-head">
@@ -420,7 +454,6 @@
         `;
 
         list.appendChild(panel);
-
         const qRef = state.questions[idx];
 
         panel.querySelector('[data-role="label"]').addEventListener("input", (e) => {
@@ -465,7 +498,7 @@
     }
 
     document.getElementById("sessionId").addEventListener("change", (e) => {
-      state.sessionId = e.target.value.trim() || "client-01";
+      state.sessionId = sanitizeId(e.target.value);
       loadSessionFromLocal(state.sessionId);
       render();
     });
@@ -475,8 +508,12 @@
       syncJsonBox();
     });
 
+    document.getElementById("downloadJsBtn").addEventListener("click", downloadClientJs);
+
     document.getElementById("saveLocalBtn").addEventListener("click", () => {
-      localStorage.setItem(storageKey(state.sessionId), JSON.stringify(state));
+      const safeId = sanitizeId(state.sessionId);
+      state.sessionId = safeId;
+      localStorage.setItem(storageKey(safeId), JSON.stringify(state));
       syncJsonBox();
       notify("تم الحفظ محلياً");
     });
@@ -489,24 +526,26 @@
 
     document.getElementById("exportJsonBtn").addEventListener("click", () => {
       syncJsonBox();
-      notify("تم تحديث JSON");
+      notify("تم تحديث المعاينة");
     });
 
     document.getElementById("copyJsonBtn").addEventListener("click", async () => {
       syncJsonBox();
       await navigator.clipboard.writeText(document.getElementById("jsonOutput").value);
-      notify("تم نسخ JSON");
+      notify("تم نسخ الكود");
     });
 
     document.getElementById("importJsonBtn").addEventListener("click", () => {
+      const raw = document.getElementById("jsonOutput").value.trim();
+      const cleaned = raw.replace(/^window\.CLIENT_SESSION\s*=\s*/, "").replace(/;\s*$/, "");
       try {
-        const parsed = JSON.parse(document.getElementById("jsonOutput").value);
+        const parsed = JSON.parse(cleaned);
         state.title = parsed.title || state.title;
         if (Array.isArray(parsed.questions)) state.questions = parsed.questions;
         render();
         notify("تم الاستيراد");
       } catch {
-        notify("JSON غير صالح");
+        notify("صيغة غير صالحة");
       }
     });
 
@@ -515,4 +554,3 @@
   </script>
 </body>
 </html>
-
