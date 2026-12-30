@@ -50,15 +50,6 @@
       font-weight: 600;
     }
 
-    .status-pill {
-      font-size: 0.85rem;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--plum-soft);
-      color: var(--text);
-    }
-
     .empty-state {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -92,14 +83,6 @@
       margin: 0;
       font-size: 1.05rem;
       font-weight: 600;
-    }
-
-    .state-tag {
-      font-size: 0.8rem;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 3px 10px;
-      border-radius: 999px;
     }
 
     .card-stage {
@@ -228,19 +211,17 @@
 
     .notes-actions {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
       gap: 10px;
       margin-top: 8px;
-      font-size: 0.8rem;
-      color: var(--muted);
     }
 
     button {
       border: 1px solid var(--border);
       background: var(--plum-soft);
       color: var(--text);
-      padding: 6px 12px;
+      padding: 6px 14px;
       border-radius: 8px;
       cursor: pointer;
       font-family: inherit;
@@ -257,7 +238,6 @@
         <h1 id="sessionTitle">جلسة القراءة</h1>
         <div id="sessionHint" class="card-meta">ملاحظاتك محفوظة على هاتفك فقط</div>
       </div>
-      <div id="sessionStatus" class="status-pill">جاري التحميل...</div>
     </header>
 
     <main id="questionsGrid" class="questions-grid"></main>
@@ -308,7 +288,6 @@
     }
 
     function renderEmptyState(message) {
-      document.getElementById("sessionStatus").textContent = "غير متاحة";
       document.getElementById("questionsGrid").innerHTML = `
         <section class="empty-state">
           <p>${message}</p>
@@ -323,9 +302,6 @@
       }
 
       document.getElementById("sessionTitle").textContent = session.title || "جلسة القراءة";
-      const revealedCount = session.questions.filter((q) => q.revealed).length;
-      document.getElementById("sessionStatus").textContent =
-        `المكشوف: ${revealedCount} من ${session.questions.length}`;
 
       const grid = document.getElementById("questionsGrid");
       grid.innerHTML = "";
@@ -343,18 +319,16 @@
             <div class="card-frame">
               <img
                 src="${cardData.image}"
-                alt="${cardData.title}"
+                alt=""
                 class="${q.reversed ? "reversed" : ""}"
-                onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=card-back>تعذّر تحميل الصورة<br>${cardData.image}</div>';"
+                onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=card-back>تعذّر تحميل الصورة</div>';"
               />
             </div>
-            <div class="card-meta">${cardData.title} — ${q.reversed ? "مقلوبة" : "معتدلة"}</div>
           `
           : `
             <div class="card-frame">
               <div class="card-back">بطاقة مقلوبة<br>بانتظار الكشف</div>
             </div>
-            <div class="card-meta">لم تُكشف بعد</div>
           `;
 
         const levelLabels = {
@@ -386,7 +360,6 @@
         section.innerHTML = `
           <div class="question-top">
             <h2 class="question-title">${q.label || q.id}</h2>
-            <span class="state-tag">${q.revealed ? "مكشوف" : "مقلوب"}</span>
           </div>
 
           <div class="card-stage">${stageHtml}</div>
@@ -395,7 +368,7 @@
 
           <div class="notes-box">
             <div class="notes-label">
-              <span>ملاحظاتي الخاصة (على هذا الجهاز)</span>
+              <span>ملاحظاتي الخاصة</span>
               <span id="saveState_${q.id}">${savedNote ? "محفوظ" : ""}</span>
             </div>
             <textarea
@@ -403,8 +376,7 @@
               placeholder="اكتب شعورك أو تأملك هنا..."
             >${savedNote}</textarea>
             <div class="notes-actions">
-              <span>لا تُرسل إلى الخادم</span>
-              <button type="button" data-copy="${q.id}">نسخ لتيليغرام</button>
+              <button type="button" data-copy="${q.id}">نسخ</button>
             </div>
           </div>
         `;
@@ -424,7 +396,7 @@
           try {
             await navigator.clipboard.writeText(textToCopy);
             copyBtn.textContent = "تم النسخ";
-            setTimeout(() => (copyBtn.textContent = "نسخ لتيليغرام"), 1500);
+            setTimeout(() => (copyBtn.textContent = "نسخ"), 1500);
           } catch {
             copyBtn.textContent = "انسخ يدوياً";
           }
