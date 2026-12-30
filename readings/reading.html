@@ -17,9 +17,7 @@
       --locked: rgba(255, 255, 255, 0.02);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -59,6 +57,15 @@
       border: 1px solid var(--border);
       background: var(--plum-soft);
       color: var(--text);
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 20px;
+      text-align: center;
+      color: var(--muted);
     }
 
     .questions-grid {
@@ -158,9 +165,7 @@
     }
 
     @media (max-width: 700px) {
-      .levels {
-        grid-template-columns: 1fr;
-      }
+      .levels { grid-template-columns: 1fr; }
     }
 
     .level-box {
@@ -242,9 +247,7 @@
       font-size: 0.84rem;
     }
 
-    button:hover {
-      background: var(--plum);
-    }
+    button:hover { background: var(--plum); }
   </style>
 </head>
 <body>
@@ -254,7 +257,7 @@
         <h1 id="sessionTitle">جلسة القراءة</h1>
         <div id="sessionHint" class="card-meta">ملاحظاتك محفوظة على هاتفك فقط</div>
       </div>
-      <div id="sessionStatus" class="status-pill">بانتظار التحديث</div>
+      <div id="sessionStatus" class="status-pill">جاري التحميل...</div>
     </header>
 
     <main id="questionsGrid" class="questions-grid"></main>
@@ -265,36 +268,26 @@
   -->
 
   <script>
-    // بيانات احتياطية للاختبار فقط؛ تُستبدل تلقائياً بـ window.READINGS عند تحميل ملفاتك
-    const FALLBACK_READINGS = {
-      q01: {
-        c0: {
-          title: "بطاقة 0",
-          image: "./cards/c0.jpg",
-          levels: {
-            1: "شرح المستوى الأول للسؤال 1...",
-            2: "شرح المستوى الثاني للسؤال 1...",
-            3: "شرح المستوى الثالث للسؤال 1..."
-          }
-        }
-      }
-    };
+    function sanitizeId(raw) {
+      return (raw || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "");
+    }
 
     const params = new URLSearchParams(window.location.search);
-    const sessionId = params.get("session") || "demo-session";
+    const sessionId = sanitizeId(params.get("session"));
 
-    // حالة تجريبية تمثل ما قررته المدربة لهذا العميل
-    const DEMO_SESSION = {
-      title: "قراءة خاصة",
-      questions: [
-        { id: "q01", label: "السؤال 1", cardId: "c0", revealed: true,  reversed: true,  allowedLevels: [1] },
-        { id: "q02", label: "السؤال 2", cardId: "c0", revealed: false, reversed: false, allowedLevels: [1, 2] },
-        { id: "q03", label: "السؤال 3", cardId: "c0", revealed: false, reversed: false, allowedLevels: [1, 2, 3] }
-      ]
-    };
+    function noteStorageKey(questionId) {
+      return `reading_note_${sessionId || "default"}_${questionId}`;
+    }
 
     function getCardData(questionId, cardId) {
-      const globalBank = window.READINGS && window.READINGS[questionId] && window.READINGS[questionId][cardId];
+      const globalBank =
+        window.READINGS &&
+        window.READINGS[questionId] &&
+        window.READINGS[questionId][cardId];
+
       if (globalBank) {
         return {
           title: globalBank.title || cardId,
@@ -306,21 +299,31 @@
           }
         };
       }
-      const fallback = FALLBACK_READINGS[questionId]?.[cardId];
-      return fallback || {
+
+      return {
         title: cardId,
         image: `./cards/${cardId}.jpg`,
         levels: { 1: "", 2: "", 3: "" }
       };
     }
 
-    function noteStorageKey(questionId) {
-      return `reading_note_${sessionId}_${questionId}`;
+    function renderEmptyState(message) {
+      document.getElementById("sessionStatus").textContent = "غير متاحة";
+      document.getElementById("questionsGrid").innerHTML = `
+        <section class="empty-state">
+          <p>${message}</p>
+        </section>
+      `;
     }
 
     function renderSession(session) {
+      if (!session || !Array.isArray(session.questions)) {
+        renderEmptyState("تعذّر قراءة بيانات الجلسة.");
+        return;
+      }
+
       document.getElementById("sessionTitle").textContent = session.title || "جلسة القراءة";
-      const revealedCount = session.questions.filter(q => q.revealed).length;
+      const revealedCount = session.questions.filter((q) => q.revealed).length;
       document.getElementById("sessionStatus").textContent =
         `المكشوف: ${revealedCount} من ${session.questions.length}`;
 
@@ -382,7 +385,7 @@
 
         section.innerHTML = `
           <div class="question-top">
-            <h2 class="question-title">${q.label}</h2>
+            <h2 class="question-title">${q.label || q.id}</h2>
             <span class="state-tag">${q.revealed ? "مكشوف" : "مقلوب"}</span>
           </div>
 
@@ -417,7 +420,7 @@
 
         const copyBtn = section.querySelector(`[data-copy="${q.id}"]`);
         copyBtn.addEventListener("click", async () => {
-          const textToCopy = `${q.label}:\n${textarea.value.trim()}`;
+          const textToCopy = `${q.label || q.id}:\n${textarea.value.trim()}`;
           try {
             await navigator.clipboard.writeText(textToCopy);
             copyBtn.textContent = "تم النسخ";
@@ -429,8 +432,28 @@
       });
     }
 
-    renderSession(DEMO_SESSION);
+    function loadSessionScript(id) {
+      if (!id) {
+        renderEmptyState("يرجى فتح الرابط مع كود الجلسة الخاص بك (?session=...)");
+        return;
+      }
+
+      const script = document.createElement("script");
+      script.src = `./sessions/${id}.js?t=${Date.now()}`;
+      script.onload = () => {
+        if (window.CLIENT_SESSION) {
+          renderSession(window.CLIENT_SESSION);
+        } else {
+          renderEmptyState("ملف الجلسة لا يحتوي على بيانات صالحة.");
+        }
+      };
+      script.onerror = () => {
+        renderEmptyState("هذه الجلسة غير موجودة أو لم تُنشر بعد.");
+      };
+      document.body.appendChild(script);
+    }
+
+    loadSessionScript(sessionId);
   </script>
 </body>
 </html>
-
