@@ -1,1 +1,518 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم الكوتش</title>
+  <style>
+    :root {
+      --bg: #140c10;
+      --surface: rgba(255, 255, 255, 0.035);
+      --surface-strong: rgba(255, 255, 255, 0.065);
+      --border: rgba(235, 195, 212, 0.17);
+      --plum: #5a2338;
+      --plum-soft: rgba(122, 46, 77, 0.24);
+      --text: #f5eef2;
+      --muted: #b9a4ae;
+      --ok: #8fd1b2;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 26px 16px 72px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: radial-gradient(circle at top, #28111b 0%, var(--bg) 62%);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 600;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 22px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.28);
+      color: var(--text);
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--plum-soft);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+
+    button:hover { background: var(--plum); }
+
+    button.secondary {
+      background: var(--surface-strong);
+    }
+
+    .questions-list {
+      display: grid;
+      gap: 18px;
+    }
+
+    .q-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .q-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .q-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 14px;
+      align-items: start;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 650px) {
+      .preview-grid { grid-template-columns: 1fr; }
+    }
+
+    .thumb {
+      width: 120px;
+      aspect-ratio: 2 / 3.2;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.25);
+      display: grid;
+      place-items: center;
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .thumb img.reversed { transform: rotate(180deg); }
+
+    .levels-preview {
+      display: grid;
+      gap: 8px;
+      font-size: 0.86rem;
+    }
+
+    .lvl-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .lvl-item strong { color: #f0d7e2; }
+
+    .json-box {
+      margin-top: 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .json-box textarea {
+      min-height: 180px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .toast {
+      color: var(--ok);
+      font-size: 0.86rem;
+      align-self: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>لوحة تحكم الكوتش</h1>
+        <div class="muted">اختيار البطاقات، حالة الكشف، المستويات المسموحة، وملاحظاتك الخاصة (لا تُعرض للعميل)</div>
+      </div>
+      <div id="toast" class="toast"></div>
+    </header>
+
+    <section class="toolbar">
+      <div class="field">
+        <label for="sessionId">معرّف الجلسة (Session ID)</label>
+        <input id="sessionId" type="text" value="client-01" />
+      </div>
+      <div class="field">
+        <label for="sessionTitle">عنوان الجلسة</label>
+        <input id="sessionTitle" type="text" value="قراءة خاصة" />
+      </div>
+      <div class="field">
+        <label for="clientUrl">رابط صفحة العميل</label>
+        <input id="clientUrl" type="text" readonly />
+      </div>
+    </section>
+
+    <div class="actions-row">
+      <button type="button" id="saveLocalBtn">حفظ محلياً (متصفح الكوتش)</button>
+      <button type="button" id="copyLinkBtn" class="secondary">نسخ رابط العميل</button>
+      <button type="button" id="exportJsonBtn" class="secondary">تحديث JSON الجلسة</button>
+      <button type="button" id="copyJsonBtn" class="secondary">نسخ JSON</button>
+      <button type="button" id="importJsonBtn" class="secondary">استيراد JSON</button>
+    </div>
+
+    <main id="questionsList" class="questions-list"></main>
+
+    <section class="json-box">
+      <div class="q-head">
+        <strong>ملف إعداد الجلسة (JSON)</strong>
+        <span class="muted">يمكن حفظه كملف للعميل أو ربطه لاحقاً بقاعدة بيانات خفيفة</span>
+      </div>
+      <textarea id="jsonOutput" spellcheck="false"></textarea>
+    </section>
+  </div>
+
+  <!-- مثال لربط ملفات الشروحات:
+  <script src="./question01/q01-c0.js"></script>
+  -->
+
+  <script>
+    const CARD_OPTIONS = ["c0", "c1", "c2", "c3"]; // عدّليها أو ولّديها تلقائياً لـ 78 بطاقة
+
+    const DEFAULT_QUESTIONS = [
+      { id: "q01", label: "السؤال 1", cardId: "c0", revealed: false, reversed: false, allowedLevels: [1], coachNote: "" },
+      { id: "q02", label: "السؤال 2", cardId: "c0", revealed: false, reversed: false, allowedLevels: [1], coachNote: "" },
+      { id: "q03", label: "السؤال 3", cardId: "c0", revealed: false, reversed: false, allowedLevels: [1], coachNote: "" }
+    ];
+
+    let state = {
+      sessionId: "client-01",
+      title: "قراءة خاصة",
+      questions: structuredClone(DEFAULT_QUESTIONS)
+    };
+
+    const toastEl = document.getElementById("toast");
+    function notify(msg) {
+      toastEl.textContent = msg;
+      clearTimeout(notify._t);
+      notify._t = setTimeout(() => (toastEl.textContent = ""), 2200);
+    }
+
+    function storageKey(sid) {
+      return `coach_session_${sid}`;
+    }
+
+    function updateClientUrl() {
+      const sid = document.getElementById("sessionId").value.trim() || "client-01";
+      const base = new URL("./reading.html", window.location.href);
+      base.searchParams.set("session", sid);
+      document.getElementById("clientUrl").value = base.toString();
+    }
+
+    function readCardPreview(qId, cardId) {
+      const entry = window.READINGS?.[qId]?.[cardId];
+      return {
+        image: entry?.image || `./cards/${cardId}.jpg`,
+        levels: {
+          1: entry?.levels?.[1]?.text ?? entry?.levels?.[1] ?? "غير مضاف في الملف بعد",
+          2: entry?.levels?.[2]?.text ?? entry?.levels?.[2] ?? "غير مضاف في الملف بعد",
+          3: entry?.levels?.[3]?.text ?? entry?.levels?.[3] ?? "غير مضاف في الملف بعد"
+        }
+      };
+    }
+
+    function buildSessionExport() {
+      return {
+        sessionId: state.sessionId,
+        title: state.title,
+        questions: state.questions.map(({ id, label, cardId, revealed, reversed, allowedLevels }) => ({
+          id, label, cardId, revealed, reversed, allowedLevels
+        }))
+      };
+    }
+
+    function syncJsonBox() {
+      document.getElementById("jsonOutput").value = JSON.stringify(buildSessionExport(), null, 2);
+    }
+
+    function loadSessionFromLocal(sid) {
+      const raw = localStorage.getItem(storageKey(sid));
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        state = {
+          sessionId: sid,
+          title: parsed.title || "قراءة خاصة",
+          questions: Array.isArray(parsed.questions) && parsed.questions.length
+            ? parsed.questions
+            : structuredClone(DEFAULT_QUESTIONS)
+        };
+        document.getElementById("sessionTitle").value = state.title;
+      } catch {
+        // تجاهل التالف
+      }
+    }
+
+    function render() {
+      document.getElementById("sessionId").value = state.sessionId;
+      document.getElementById("sessionTitle").value = state.title;
+      updateClientUrl();
+
+      const list = document.getElementById("questionsList");
+      list.innerHTML = "";
+
+      state.questions.forEach((q, idx) => {
+        const preview = readCardPreview(q.id, q.cardId);
+        const panel = document.createElement("section");
+        panel.className = "q-panel";
+
+        const optionsHtml = CARD_OPTIONS.map(
+          (c) => `<option value="${c}" ${q.cardId === c ? "selected" : ""}>${c}</option>`
+        ).join("");
+
+        panel.innerHTML = `
+          <div class="q-head">
+            <strong>${q.label} (${q.id})</strong>
+            <span class="muted">${q.revealed ? "منشور للعميل" : "مقلوب / مخفي"}</span>
+          </div>
+
+          <div class="q-controls">
+            <div class="field">
+              <label>عنوان السؤال</label>
+              <input type="text" data-role="label" value="${q.label}" />
+            </div>
+            <div class="field">
+              <label>اختيار البطاقة</label>
+              <select data-role="cardSelect">${optionsHtml}</select>
+            </div>
+            <div class="field">
+              <label>أو كتابة معرّف البطاقة مباشرة</label>
+              <input type="text" data-role="cardInput" value="${q.cardId}" />
+            </div>
+          </div>
+
+          <div class="toggles">
+            <label><input type="checkbox" data-role="revealed" ${q.revealed ? "checked" : ""} /> كشف البطاقة للعميل</label>
+            <label><input type="checkbox" data-role="reversed" ${q.reversed ? "checked" : ""} /> بطاقة مقلوبة</label>
+            <span>|</span>
+            <label><input type="checkbox" data-lvl="1" ${q.allowedLevels.includes(1) ? "checked" : ""} /> مستوى 1</label>
+            <label><input type="checkbox" data-lvl="2" ${q.allowedLevels.includes(2) ? "checked" : ""} /> مستوى 2</label>
+            <label><input type="checkbox" data-lvl="3" ${q.allowedLevels.includes(3) ? "checked" : ""} /> مستوى 3</label>
+          </div>
+
+          <div class="preview-grid">
+            <div class="thumb">
+              <img src="${preview.image}" alt="${q.cardId}" class="${q.reversed ? "reversed" : ""}"
+                onerror="this.style.display='none'; this.parentElement.textContent='${q.cardId}';" />
+            </div>
+            <div class="levels-preview">
+              <div class="lvl-item"><strong>المستوى 1:</strong> ${preview.levels[1]}</div>
+              <div class="lvl-item"><strong>المستوى 2:</strong> ${preview.levels[2]}</div>
+              <div class="lvl-item"><strong>المستوى 3:</strong> ${preview.levels[3]}</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>ملاحظاتك الخاصة (لا تظهر للعميل)</label>
+            <textarea data-role="coachNote" placeholder="اكتبي تذكيرك أثناء الجلسة...">${q.coachNote || ""}</textarea>
+          </div>
+        `;
+
+        list.appendChild(panel);
+
+        const qRef = state.questions[idx];
+
+        panel.querySelector('[data-role="label"]').addEventListener("input", (e) => {
+          qRef.label = e.target.value;
+          syncJsonBox();
+        });
+
+        const applyCard = (val) => {
+          qRef.cardId = val.trim() || "c0";
+          render();
+        };
+
+        panel.querySelector('[data-role="cardSelect"]').addEventListener("change", (e) => applyCard(e.target.value));
+        panel.querySelector('[data-role="cardInput"]').addEventListener("change", (e) => applyCard(e.target.value));
+
+        panel.querySelector('[data-role="revealed"]').addEventListener("change", (e) => {
+          qRef.revealed = e.target.checked;
+          render();
+        });
+
+        panel.querySelector('[data-role="reversed"]').addEventListener("change", (e) => {
+          qRef.reversed = e.target.checked;
+          render();
+        });
+
+        panel.querySelectorAll("[data-lvl]").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            const lvl = Number(chk.dataset.lvl);
+            if (chk.checked && !qRef.allowedLevels.includes(lvl)) qRef.allowedLevels.push(lvl);
+            if (!chk.checked) qRef.allowedLevels = qRef.allowedLevels.filter((x) => x !== lvl);
+            qRef.allowedLevels.sort((a, b) => a - b);
+            syncJsonBox();
+          });
+        });
+
+        panel.querySelector('[data-role="coachNote"]').addEventListener("input", (e) => {
+          qRef.coachNote = e.target.value;
+        });
+      });
+
+      syncJsonBox();
+    }
+
+    document.getElementById("sessionId").addEventListener("change", (e) => {
+      state.sessionId = e.target.value.trim() || "client-01";
+      loadSessionFromLocal(state.sessionId);
+      render();
+    });
+
+    document.getElementById("sessionTitle").addEventListener("input", (e) => {
+      state.title = e.target.value;
+      syncJsonBox();
+    });
+
+    document.getElementById("saveLocalBtn").addEventListener("click", () => {
+      localStorage.setItem(storageKey(state.sessionId), JSON.stringify(state));
+      syncJsonBox();
+      notify("تم الحفظ محلياً");
+    });
+
+    document.getElementById("copyLinkBtn").addEventListener("click", async () => {
+      updateClientUrl();
+      await navigator.clipboard.writeText(document.getElementById("clientUrl").value);
+      notify("تم نسخ رابط العميل");
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      syncJsonBox();
+      notify("تم تحديث JSON");
+    });
+
+    document.getElementById("copyJsonBtn").addEventListener("click", async () => {
+      syncJsonBox();
+      await navigator.clipboard.writeText(document.getElementById("jsonOutput").value);
+      notify("تم نسخ JSON");
+    });
+
+    document.getElementById("importJsonBtn").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(document.getElementById("jsonOutput").value);
+        state.title = parsed.title || state.title;
+        if (Array.isArray(parsed.questions)) state.questions = parsed.questions;
+        render();
+        notify("تم الاستيراد");
+      } catch {
+        notify("JSON غير صالح");
+      }
+    });
+
+    loadSessionFromLocal(state.sessionId);
+    render();
+  </script>
+</body>
+</html>
 
